@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-11-29T09:49:40+01:00",
+  "runAt": "2026-11-29T10:11:56+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "develop",
-  "commit": "1e30f3122453f6384ba6c4c2077e65c93f3bde1c",
+  "commit": "798c7888c66b1821598731c635eb11ebb18edd44",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46244405041",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46246172108",
   "dryRun": false,
   "projectVersion": "0.16.0-SNAPSHOT",
   "policy": {
@@ -221,7 +221,7 @@
       "ecosystem": "maven",
       "name": "awaitility.version",
       "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-      "current": "4.3.0",
+      "current": "4.4.0",
       "kind": "property",
       "artifacts": [
         "org.awaitility:awaitility"
@@ -415,64 +415,10 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [
-    {
-      "ecosystem": "maven",
-      "name": "awaitility.version",
-      "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-      "current": "4.3.0",
-      "kind": "property",
-      "artifacts": [
-        "org.awaitility:awaitility"
-      ],
-      "own": false,
-      "group": null,
-      "level": "minor",
-      "target": "4.4.0",
-      "action": "merge",
-      "batch": "auto",
-      "published": "2026-11-27",
-      "outcome": "planned"
-    }
-  ],
-  "batches": [
-    {
-      "key": "auto",
-      "branch": "deps/develop/auto",
-      "action": "merge",
-      "level": "merge",
-      "transitive": false,
-      "commit": "e7ff774bb206476fe748a57d4e22f4b64cc5af24",
-      "error": null,
-      "outcome": "pr-opened",
-      "pr": 315,
-      "changes": [
-        {
-          "ecosystem": "maven",
-          "name": "awaitility.version",
-          "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-          "level": "minor",
-          "from": "4.3.0",
-          "to": "4.4.0",
-          "applied": true,
-          "error": null,
-          "follows": null
-        }
-      ],
-      "lockfileChanges": []
-    }
-  ],
-  "pullRequests": [
-    {
-      "number": 315,
-      "url": "https://github.com/sliceworkz/eventstore/pull/315",
-      "head": "deps/develop/auto",
-      "title": "Dependency updates on develop",
-      "ci": "green",
-      "autoMerge": true
-    }
-  ],
-  "pullRequestsReadAt": "2026-11-29T09:00:12+00:00",
+  "updates": [],
+  "batches": [],
+  "pullRequests": [],
+  "pullRequestsReadAt": "2026-11-29T09:13:27+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -481,7 +427,7 @@
   "vulnerabilities": {
     "grype": "v0.121.0",
     "dbBuilt": "2026-11-29T06:20:13Z",
-    "sbomOrigin": "ci-artifact (run 46136209324)",
+    "sbomOrigin": "ci-artifact (run 46245264464)",
     "sboms": [
       "library",
       "test-kit"

@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-11-28T10:50:29+01:00",
+  "runAt": "2026-11-29T09:49:40+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "develop",
-  "commit": "31a259457543b17b505038320a84977c6a0c5ef0",
+  "commit": "1e30f3122453f6384ba6c4c2077e65c93f3bde1c",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46132309339",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46244405041",
   "dryRun": false,
   "projectVersion": "0.16.0-SNAPSHOT",
   "policy": {
@@ -429,14 +429,50 @@
       "group": null,
       "level": "minor",
       "target": "4.4.0",
-      "outcome": "held-back",
-      "eligibleFrom": "2026-11-28T11:00:36+00:00",
-      "reason": "cooldown"
+      "action": "merge",
+      "batch": "auto",
+      "published": "2026-11-27",
+      "outcome": "planned"
     }
   ],
-  "batches": [],
-  "pullRequests": [],
-  "pullRequestsReadAt": "2026-11-28T09:51:52+00:00",
+  "batches": [
+    {
+      "key": "auto",
+      "branch": "deps/develop/auto",
+      "action": "merge",
+      "level": "merge",
+      "transitive": false,
+      "commit": "e7ff774bb206476fe748a57d4e22f4b64cc5af24",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 315,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "awaitility.version",
+          "where": "sliceworkz-eventstore-parent-pom/pom.xml",
+          "level": "minor",
+          "from": "4.3.0",
+          "to": "4.4.0",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": []
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 315,
+      "url": "https://github.com/sliceworkz/eventstore/pull/315",
+      "head": "deps/develop/auto",
+      "title": "Dependency updates on develop",
+      "ci": "green",
+      "autoMerge": true
+    }
+  ],
+  "pullRequestsReadAt": "2026-11-29T09:00:12+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -444,8 +480,8 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-11-28T06:20:09Z",
-    "sbomOrigin": "ci-artifact (run 46131150788)",
+    "dbBuilt": "2026-11-29T06:20:13Z",
+    "sbomOrigin": "ci-artifact (run 46136209324)",
     "sboms": [
       "library",
       "test-kit"

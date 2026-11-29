@@ -5,7 +5,7 @@ Written by the nightly dependency pipeline after every run (sliceworkz/software-
 | Branch | Last run | Head | Critical | High | Medium | Low | Blocking | Released version | Open PRs | Unreleased updates | SBOMs |
 |---|---|---|---:|---:|---:|---:|---:|---|---:|---|---|
 | [`develop`](#develop) | 2026-11-28T10:50:29+01:00 | `31a2594575` | 0 | 0 | 0 | 0 | 0 | - | 0 | - | ci-artifact (run 46131150788) |
-| [`release/0.15`](#release015) | 2026-11-29T09:00:03+01:00 | `cbac9dd415` | 0 | 0 | 0 | 0 | 0 | v0.15.0: none critical/high | 1 | none since v0.15.0 | ci-artifact (run 45892575937) |
+| [`release/0.15`](#release015) | 2026-11-29T09:40:42+01:00 | `f960854a01` | 0 | 0 | 0 | 0 | 0 | v0.15.0: none critical/high | 0 | **1 since v0.15.0**, can be released | ci-artifact (run 46242886317) |
 | [`release/0.14`](#release014) | 2026-11-29T09:40:49+01:00 | `2f9061a8d4` | 0 | 0 | 0 | 0 | 0 | v0.14.0: none critical/high | 0 | **4 since v0.14.0**, can be released | ci-artifact (run 46242891694) |
 
 ## develop
@@ -14,19 +14,21 @@ No critical or high findings on the branch head.
 
 ## release/0.15
 
-No dependency updates since v0.15.0 (2026-11-26).
+**1 dependency update(s) merged since v0.15.0 (2026-11-26), not released yet**: a patch release (*Release 2 · Tag* on this line) ships them.
 
-**Nothing to release: no changes since v0.15.0.**
+**Can be released: 1 dependency update since v0.15.0.**
 
-- pipeline PR #314 waits for review: its updates are not in this release
+Release it with [Release 2 · Tag](https://github.com/sliceworkz/eventstore/actions/workflows/create-release-tag-and-bump.yaml) (*Run workflow*, branch `release/0.15`), or:
+
+```bash
+gh workflow run create-release-tag-and-bump.yaml --ref release/0.15 -R sliceworkz/eventstore
+```
 
 Automatic release: off (`release.automatic: never` in the policy).
 
 No critical or high findings in the released v0.15.0 (scanned from the SBOMs attached to it).
 
 No critical or high findings on the branch head.
-
-Pipeline PRs open: [#314](https://github.com/sliceworkz/eventstore/pull/314) (review, CI green)
 
 ## release/0.14
 

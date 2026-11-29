@@ -6,7 +6,7 @@ Written by the nightly dependency pipeline after every run (sliceworkz/software-
 |---|---|---|---:|---:|---:|---:|---:|---|---:|---|---|
 | [`develop`](#develop) | 2026-11-28T10:50:29+01:00 | `31a2594575` | 0 | 0 | 0 | 0 | 0 | - | 0 | - | ci-artifact (run 46131150788) |
 | [`release/0.15`](#release015) | 2026-11-29T09:00:03+01:00 | `cbac9dd415` | 0 | 0 | 0 | 0 | 0 | v0.15.0: none critical/high | 1 | none since v0.15.0 | ci-artifact (run 45892575937) |
-| [`release/0.14`](#release014) | 2026-11-28T09:30:31+01:00 | `7755a815e7` | 0 | 0 | 0 | 0 | 0 | v0.14.0: none critical/high | 0 | **3 since v0.14.0**, can be released | ci-artifact (run 45879490759) |
+| [`release/0.14`](#release014) | 2026-11-29T09:00:02+01:00 | `7755a815e7` | 0 | 0 | 0 | 0 | 0 | v0.14.0: none critical/high | 1 | **3 since v0.14.0**, can be released | ci-artifact (run 45879490759) |
 
 ## develop
 
@@ -34,6 +34,8 @@ Pipeline PRs open: [#314](https://github.com/sliceworkz/eventstore/pull/314) (re
 
 **Can be released: 3 dependency updates since v0.14.0.**
 
+- pipeline PR #313 waits for review: its updates are not in this release
+
 Release it with [Release 2 · Tag](https://github.com/sliceworkz/eventstore/actions/workflows/create-release-tag-and-bump.yaml) (*Run workflow*, branch `release/0.14`), or:
 
 ```bash
@@ -45,3 +47,5 @@ Automatic release: off (`release.automatic: never` in the policy).
 No critical or high findings in the released v0.14.0 (scanned from the SBOMs attached to it).
 
 No critical or high findings on the branch head.
+
+Pipeline PRs open: [#313](https://github.com/sliceworkz/eventstore/pull/313) (review, CI green)

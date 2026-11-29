@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-11-28T09:30:31+01:00",
+  "runAt": "2026-11-29T09:00:02+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.14",
   "commit": "7755a815e7dffae45a4fcd68aba9d6b383efad82",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46126100608",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46240485206",
   "dryRun": false,
   "projectVersion": "0.14.1-SNAPSHOT",
   "policy": {
@@ -88,7 +88,9 @@
       "otherChanges": 0,
       "fixes": [],
       "reasons": [],
-      "notes": [],
+      "notes": [
+        "pipeline PR #313 waits for review: its updates are not in this release"
+      ],
       "workflow": {
         "name": "Release 2 \u00b7 Tag",
         "file": "create-release-tag-and-bump.yaml",
@@ -101,7 +103,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-11-28T08:32:21+00:00"
+      "at": "2026-11-29T08:10:39+00:00"
     }
   },
   "releaseScan": {
@@ -500,14 +502,53 @@
       "group": null,
       "level": "minor",
       "target": "4.4.0",
-      "outcome": "held-back",
-      "eligibleFrom": "2026-11-28T11:00:36+00:00",
-      "reason": "cooldown"
+      "action": "pr",
+      "batch": "minor",
+      "published": "2026-11-27",
+      "outcome": "planned"
     }
   ],
-  "batches": [],
-  "pullRequests": [],
-  "pullRequestsReadAt": "2026-11-28T08:32:20+00:00",
+  "batches": [
+    {
+      "key": "minor",
+      "branch": "deps/release/0.14/minor",
+      "action": "pr",
+      "level": "minor",
+      "transitive": false,
+      "commit": "33f39be2d115cdfa586a87e6e4eed526e8dadcc7",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 313,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "awaitility.version",
+          "where": "sliceworkz-eventstore-parent-pom/pom.xml",
+          "level": "minor",
+          "from": "4.3.0",
+          "to": "4.4.0",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": [],
+      "assignees": [
+        "vanrogu"
+      ]
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 313,
+      "url": "https://github.com/sliceworkz/eventstore/pull/313",
+      "head": "deps/release/0.14/minor",
+      "title": "Minor dependency updates on release/0.14",
+      "ci": "green",
+      "autoMerge": false
+    }
+  ],
+  "pullRequestsReadAt": "2026-11-29T08:10:39+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -515,7 +556,7 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-11-28T06:20:09Z",
+    "dbBuilt": "2026-11-29T06:20:13Z",
     "sbomOrigin": "ci-artifact (run 45879490759)",
     "sboms": [
       "library",

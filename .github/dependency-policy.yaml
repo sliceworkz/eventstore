@@ -26,7 +26,7 @@ branches:
     ownLibraries: include           # released versions of our own libraries: updated like any other
     own:        { action: merge,   cooldownDays: 0 }   # a SNAPSHOT of ours becomes the newest release of its line
     patch:      { action: merge,   cooldownDays: 1 }
-    minor:      { action: pr,      cooldownDays: 1 }
+    minor:      { action: merge-each, cooldownDays: 1 }  # a PR per minor, merged once its own CI is green
     major:      { action: mention, cooldownDays: 1 }
     transitive: { action: merge,   cooldownDays: 1 }  # the lockfile refresh rides in the auto-merged PR
     # never start Release 2 · Tag automatically: every release of this line goes to Maven Central, and those are kept

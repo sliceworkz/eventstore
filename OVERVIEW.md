@@ -5,7 +5,7 @@ Written by the nightly dependency pipeline after every run (sliceworkz/software-
 | Branch | Last run | Head | Critical | High | Medium | Low | Blocking | Released version | Open PRs | Unreleased updates | SBOMs |
 |---|---|---|---:|---:|---:|---:|---:|---|---:|---|---|
 | [`develop`](#develop) | 2026-11-30T10:54:06+01:00 | `798c7888c6` | 0 | 0 | 0 | 0 | 0 | - | 0 | - | ci-artifact (run 46245264464) |
-| [`release/0.15`](#release015) | 2026-12-01T17:44:04+01:00 | `f960854a01` | 0 | 0 | 0 | 0 | 0 | - | 1 | **1 since v0.15.0**, not ready | not scanned |
+| [`release/0.15`](#release015) | 2026-12-01T18:05:01+01:00 | `f0fc96de6f` | 0 | 0 | 0 | 0 | 0 | v0.15.0: none critical/high | 0 | **2 since v0.15.0**, can be released | ci-artifact (run 46696898740) |
 | [`release/0.14`](#release014) | 2026-12-01T17:43:56+01:00 | `2f9061a8d4` | 0 | 0 | 0 | 0 | 0 | v0.14.0: none critical/high | 0 | **4 since v0.14.0**, can be released | ci-artifact (run 46242891694) |
 
 ## develop
@@ -14,18 +14,21 @@ No critical or high findings on the branch head.
 
 ## release/0.15
 
-**1 dependency update(s) merged since v0.15.0 (2026-11-26), not released yet**: a patch release (*Release 2 · Tag* on this line) ships them.
+**2 dependency update(s) merged since v0.15.0 (2026-11-26), not released yet**: a patch release (*Release 2 · Tag* on this line) ships them.
 
-**Not ready to release: 2 things to settle first.**
+**Can be released: 2 dependency updates since v0.15.0.**
 
-- not ready: the branch head (f960854a01) was not scanned for vulnerabilities in the last run
-- not ready: pipeline PR #318 is about to merge: release after it, so its updates are in
+Release it with [Release 2 · Tag](https://github.com/sliceworkz/eventstore/actions/workflows/create-release-tag-and-bump.yaml) (*Run workflow*, branch `release/0.15`), or:
+
+```bash
+gh workflow run create-release-tag-and-bump.yaml --ref release/0.15 -R sliceworkz/eventstore
+```
 
 Automatic release: off (`release.automatic: never` in the policy).
 
-Not scanned in the last run: see its job summary.
+No critical or high findings in the released v0.15.0 (scanned from the SBOMs attached to it).
 
-Pipeline PRs open: [#318](https://github.com/sliceworkz/eventstore/pull/318) (auto-merge, CI green)
+No critical or high findings on the branch head.
 
 ## release/0.14
 

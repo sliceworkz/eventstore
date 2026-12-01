@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-11-30T10:08:07+01:00",
+  "runAt": "2026-12-01T17:44:04+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.15",
   "commit": "f960854a016e1400252c086d8922367cc1ecc750",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46387644500",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46694642847",
   "dryRun": false,
   "projectVersion": "0.15.1-SNAPSHOT",
   "policy": {
@@ -18,7 +18,7 @@
       "cooldownDays": 1
     },
     "minor": {
-      "action": "pr",
+      "action": "merge-each",
       "cooldownDays": 1
     },
     "major": {
@@ -71,7 +71,7 @@
       "state": "green"
     },
     "readiness": {
-      "verdict": "ready",
+      "verdict": "not-ready",
       "lastTag": "v0.15.0",
       "commit": "f960854a016e1400252c086d8922367cc1ecc750",
       "headMoved": false,
@@ -79,7 +79,10 @@
       "dependencyUpdates": 1,
       "otherChanges": 0,
       "fixes": [],
-      "reasons": [],
+      "reasons": [
+        "the branch head (f960854a01) was not scanned for vulnerabilities in the last run",
+        "pipeline PR #318 is about to merge: release after it, so its updates are in"
+      ],
       "notes": [],
       "workflow": {
         "name": "Release 2 \u00b7 Tag",
@@ -93,34 +96,10 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-11-30T09:09:43+00:00"
+      "at": "2026-12-01T16:54:41+00:00"
     }
   },
-  "releaseScan": {
-    "tag": "v0.15.0",
-    "tagDate": "2026-11-26T20:38:57Z",
-    "origin": "attached to the release",
-    "assets": [
-      "sliceworkz-eventstore-0.15.0.cdx.json",
-      "sliceworkz-eventstore-testing-0.15.0.cdx.json"
-    ],
-    "reason": null,
-    "sboms": [
-      "sliceworkz-eventstore-0.15.0",
-      "sliceworkz-eventstore-testing-0.15.0"
-    ],
-    "notScanned": [],
-    "findings": [],
-    "counts": {
-      "critical": 0,
-      "high": 0,
-      "medium": 0,
-      "low": 0,
-      "negligible": 0,
-      "unknown": 0,
-      "blocking": 0
-    }
-  },
+  "releaseScan": null,
   "inventory": [
     {
       "ecosystem": "maven",
@@ -492,38 +471,55 @@
       "group": null,
       "level": "patch",
       "target": "1.10.1",
-      "outcome": "held-back",
-      "eligibleFrom": "2026-11-30T21:09:58+00:00",
-      "reason": "cooldown"
+      "action": "merge",
+      "batch": "auto",
+      "published": "2026-11-29",
+      "outcome": "planned"
     }
   ],
-  "batches": [],
-  "pullRequests": [],
-  "pullRequestsReadAt": "2026-11-30T09:09:42+00:00",
+  "batches": [
+    {
+      "key": "auto",
+      "branch": "deps/release/0.15/auto",
+      "action": "merge",
+      "level": "merge",
+      "transitive": false,
+      "commit": "bdc288b49ad195af2a670b759d796e2959795a48",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 318,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "maven.flatten-plugin.version",
+          "where": "pom.xml",
+          "level": "patch",
+          "from": "1.10.0",
+          "to": "1.10.1",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": []
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 318,
+      "url": "https://github.com/sliceworkz/eventstore/pull/318",
+      "head": "deps/release/0.15/auto",
+      "title": "Dependency updates on release/0.15",
+      "ci": "green",
+      "autoMerge": true
+    }
+  ],
+  "pullRequestsReadAt": "2026-12-01T16:54:40+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
   "declined": [],
   "notes": [],
-  "vulnerabilities": {
-    "grype": "v0.121.0",
-    "dbBuilt": "2026-11-30T06:29:54Z",
-    "sbomOrigin": "ci-artifact (run 46242886317)",
-    "sboms": [
-      "library",
-      "test-kit"
-    ],
-    "notScanned": [],
-    "findings": [],
-    "counts": {
-      "critical": 0,
-      "high": 0,
-      "medium": 0,
-      "low": 0,
-      "negligible": 0,
-      "unknown": 0,
-      "blocking": 0
-    }
-  },
+  "vulnerabilities": null,
   "errors": []
 }

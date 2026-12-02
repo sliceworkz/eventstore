@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-01T18:05:01+01:00",
+  "runAt": "2026-12-02T23:08:39+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.15",
   "commit": "f0fc96de6f0a5cce3667910ee7d24538a14d669a",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46698832700",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/46981795430",
   "dryRun": false,
   "projectVersion": "0.15.1-SNAPSHOT",
   "policy": {
@@ -97,7 +97,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-01T17:06:39+00:00"
+      "at": "2026-12-02T22:10:20+00:00"
     }
   },
   "releaseScan": {
@@ -485,7 +485,7 @@
   "updates": [],
   "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-01T17:06:38+00:00",
+  "pullRequestsReadAt": "2026-12-02T22:10:19+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -493,7 +493,7 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-01T06:28:10Z",
+    "dbBuilt": "2026-12-02T06:27:14Z",
     "sbomOrigin": "ci-artifact (run 46696898740)",
     "sboms": [
       "library",

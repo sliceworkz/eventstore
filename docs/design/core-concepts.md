@@ -464,6 +464,19 @@ The rules in brief are in the root `CLAUDE.md`, under "Core Concepts". This file
   while a run is in progress — a subscribed projector runs on the storage's notification thread — waits
   for the run to finish and then resets the position, rather than moving a cursor the run is about to
   overwrite with its own progress. `ProjectorTest.testReadBookmarkWaitsForARunInProgress` pins it
+- **That lock is a `ReentrantLock`, never the projector's monitor.** A run does I/O and parks while it
+  holds the lock: it waits for a pooled connection, for the database to answer, for a key store. On Java
+  21 a virtual thread parked inside a `synchronized` block keeps its carrier thread (pinning; JEP 491
+  removes it from JDK 24 only, and the library targets 21). A deployment running its processors on
+  virtual threads then hangs for good under connection pressure: projectors parked in a run hold every
+  carrier, while the threads that would hand them a connection — HikariCP's `requite` spins until a
+  waiter takes the connection — never get to run, the HTTP server's own threads included. Measured on a
+  4-core machine: 64 projectors parked inside a run, each on its own projector, got 4 of them inside
+  under a monitor and all 64 under the lock. The alternative — keeping the monitor and requiring JDK 24
+  — loses because the library is built for release 21, and a consumer on 21 has no way to see it coming.
+  `ProjectorPinsNoCarrierTest` pins it. Other monitors in the library hold no I/O and never park inside
+  (the in-memory storages and key store, the subscription registration, the serde's validation), so they
+  pin nothing
 - `ProjectorBatchDurabilityTest` in the TCK pins all of it per backend: the bookmark visible from inside
   the *second* batch already names the first, a failed commit is a `ProjectorException` and its events
   come round again, and a failing rollback keeps the cause

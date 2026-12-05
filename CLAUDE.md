@@ -278,6 +278,9 @@ a backend answers either.** The rules:
 - For exactly-once, store the `EventReference` given to `afterBatch` in the projection's own store.
 - `readBookmark()` and a run take the same lock. Tests: `ProjectorBatchDurabilityTest`,
   `ProjectorTest.testReadBookmarkWaitsForARunInProgress`.
+- **That lock is a `ReentrantLock`, never a monitor.** A run parks on I/O, and on Java 21 a virtual
+  thread parked under `synchronized` pins its carrier. Do not hold a monitor across I/O or a park
+  anywhere in the library. Test: `ProjectorPinsNoCarrierTest`.
 
 **Projector.Builder:**
 - `Projector.from(stream).into(projection)`, then optional `bookmarkAs("reader"[, tags])`,

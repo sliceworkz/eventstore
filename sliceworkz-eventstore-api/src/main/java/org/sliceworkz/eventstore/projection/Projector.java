@@ -19,6 +19,7 @@ package org.sliceworkz.eventstore.projection;
 
 import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.locks.ReentrantLock;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -228,6 +229,16 @@ public class Projector<CONSUMED_EVENT_TYPE> implements AppendListener {
 	// published by a run and read from any thread, so a subscribed projector's metrics can be read
 	// without waiting for the run in progress
 	private volatile ProjectorMetrics accumulatedMetrics;
+
+	/**
+	 * Serialises a run with another run, a bookmark read and the deferred read position. A lock rather than the
+	 * object's monitor, because a run does I/O and parks: on Java 21 a virtual thread parked inside a
+	 * {@code synchronized} block keeps its carrier thread, so a few projectors waiting for a connection inside a
+	 * run could hold every carrier while the threads that would hand them one never get to run. A
+	 * {@code ReentrantLock} parks through {@code LockSupport} and lets the carrier go. Reentrant, since a run reads
+	 * the bookmark before its first batch.
+	 */
+	private final ReentrantLock lock = new ReentrantLock();
 	
 	private Projector ( EventSource<CONSUMED_EVENT_TYPE> es, Projection<CONSUMED_EVENT_TYPE> projection, String projectionName, EventReference after, int maxEventsPerQuery, String bookmarkReader, Tags bookmarkTags, BookmarkRead bookmarkRead, Duration idleBookmarkInterval, boolean resumeAfterReadPosition ) {
 		this.es = es;
@@ -323,14 +334,20 @@ public class Projector<CONSUMED_EVENT_TYPE> implements AppendListener {
 		return runUntilInternal(until, false);
 	}
 
-	private synchronized ProjectorMetrics runUntilInternal ( EventReference until, boolean singleBatch ) {
-		ProjectorRunResult result = new ProjectorRun().execute(until, singleBatch);
-		accumulatedMetrics = accumulatedMetrics.add(result.metrics());
-		
+	private ProjectorMetrics runUntilInternal ( EventReference until, boolean singleBatch ) {
+		ProjectorRunResult result;
+		lock.lock();
+		try {
+			result = new ProjectorRun().execute(until, singleBatch);
+			accumulatedMetrics = accumulatedMetrics.add(result.metrics());
+		} finally {
+			lock.unlock();
+		}
+
 		if ( result.throwable() != null ) {
 			throw result.throwable();
 		}
-		
+
 		return result.metrics();
 	}
 
@@ -366,16 +383,21 @@ public class Projector<CONSUMED_EVENT_TYPE> implements AppendListener {
 	 * @see Builder#readBookmarkOnce()
 	 * @see Builder#readBookmarkOnRequest()
 	 */
-	public synchronized Projector<CONSUMED_EVENT_TYPE> readBookmark ( ) {
-		if ( bookmarkReader != null ) {
-			Optional<Bookmark> bookmark = es.findBookmark(bookmarkReader);
-			// the resume point is the last event handled, never the read position: a bookmark recording a
-			// read position only resumes from the beginning, as no bookmark does
-			lastEventReference = bookmark.flatMap(Bookmark::reference);
-			recordedReadUpTo = bookmark.flatMap(Bookmark::readUpTo);
-			startingPointUnrecorded = false;
+	public Projector<CONSUMED_EVENT_TYPE> readBookmark ( ) {
+		lock.lock();
+		try {
+			if ( bookmarkReader != null ) {
+				Optional<Bookmark> bookmark = es.findBookmark(bookmarkReader);
+				// the resume point is the last event handled, never the read position: a bookmark recording a
+				// read position only resumes from the beginning, as no bookmark does
+				lastEventReference = bookmark.flatMap(Bookmark::reference);
+				recordedReadUpTo = bookmark.flatMap(Bookmark::readUpTo);
+				startingPointUnrecorded = false;
+			}
+			return this;
+		} finally {
+			lock.unlock();
 		}
-		return this;
 	}
 
 	/**
@@ -389,12 +411,17 @@ public class Projector<CONSUMED_EVENT_TYPE> implements AppendListener {
 	 *
 	 * @return the time until the held-back read position may be written, or empty when there is none
 	 */
-	public synchronized Optional<Duration> deferredReadUpToDueIn ( ) {
-		if ( !readUpToDeferred || lastIdleBookmarkNanos == null ) {
-			return Optional.empty();
+	public Optional<Duration> deferredReadUpToDueIn ( ) {
+		lock.lock();
+		try {
+			if ( !readUpToDeferred || lastIdleBookmarkNanos == null ) {
+				return Optional.empty();
+			}
+			long remaining = idleBookmarkInterval.toNanos() - ( System.nanoTime() - lastIdleBookmarkNanos );
+			return Optional.of(remaining <= 0 ? Duration.ZERO : Duration.ofNanos(remaining));
+		} finally {
+			lock.unlock();
 		}
-		long remaining = idleBookmarkInterval.toNanos() - ( System.nanoTime() - lastIdleBookmarkNanos );
-		return Optional.of(remaining <= 0 ? Duration.ZERO : Duration.ofNanos(remaining));
 	}
 	
 	private class ProjectorRun {

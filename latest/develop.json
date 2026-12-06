@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-05T10:08:08+01:00",
+  "runAt": "2026-12-06T09:54:53+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "develop",
-  "commit": "ced710b2d34d02097e538cd9a7e1386ce3008890",
+  "commit": "2573173431974d9254371956f9dc65db61e0bd7b",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47502624305",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47630296251",
   "dryRun": false,
   "projectVersion": "0.16.0-SNAPSHOT",
   "policy": {
@@ -70,7 +70,7 @@
       ],
       "own": false,
       "group": null,
-      "newest": "2.25.3"
+      "newest": "2.26.0"
     },
     {
       "ecosystem": "maven",
@@ -415,10 +415,28 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [],
+  "updates": [
+    {
+      "ecosystem": "maven",
+      "name": "maven.maven-versions-plugin.version",
+      "where": "pom.xml",
+      "current": "2.25.3",
+      "kind": "property",
+      "artifacts": [
+        "org.codehaus.mojo:versions-maven-plugin"
+      ],
+      "own": false,
+      "group": null,
+      "level": "minor",
+      "target": "2.26.0",
+      "outcome": "held-back",
+      "eligibleFrom": "2026-12-07T01:26:02+00:00",
+      "reason": "cooldown"
+    }
+  ],
   "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-05T09:09:41+00:00",
+  "pullRequestsReadAt": "2026-12-06T08:56:42+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -426,8 +444,8 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-05T06:20:24Z",
-    "sbomOrigin": "ci-artifact (run 47336935614)",
+    "dbBuilt": "2026-12-06T06:20:04Z",
+    "sbomOrigin": "ci-artifact (run 47506183911)",
     "sboms": [
       "library",
       "test-kit"

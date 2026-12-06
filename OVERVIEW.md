@@ -5,7 +5,7 @@ Written by the nightly dependency pipeline after every run (sliceworkz/software-
 | Branch | Last run | Head | Critical | High | Medium | Low | Blocking | Released version | Open PRs | Unreleased updates | SBOMs |
 |---|---|---|---:|---:|---:|---:|---:|---|---:|---|---|
 | [`develop`](#develop) | 2026-12-05T10:08:08+01:00 | `ced710b2d3` | 0 | 0 | 0 | 0 | 0 | - | 0 | - | ci-artifact (run 47336935614) |
-| [`release/0.15`](#release015) | 2026-12-05T09:32:01+01:00 | `f0fc96de6f` | 0 | 0 | 0 | 0 | 0 | v0.15.0: none critical/high | 0 | **2 since v0.15.0**, can be released | ci-artifact (run 46696898740) |
+| [`release/0.15`](#release015) | 2026-12-06T09:19:06+01:00 | `8e39d76ad4` | 0 | 0 | 0 | 0 | 0 | v0.15.0: none critical/high | 0 | **2 since v0.15.0**, can be released | ci-artifact (run 47506224085) |
 
 ## develop
 
@@ -13,9 +13,11 @@ No critical or high findings on the branch head.
 
 ## release/0.15
 
-**2 dependency update(s) merged since v0.15.0 (2026-11-26), not released yet**: a patch release (*Release 2 · Tag* on this line) ships them.
+**2 dependency update(s) merged since v0.15.0 (2026-11-26), not released yet**: a patch release (*Release 2 · Tag* on this line) ships them. 1 other change(s) are unreleased too.
 
-**Can be released: 2 dependency updates since v0.15.0.**
+**Can be released: 2 dependency updates and 1 other change since v0.15.0.**
+
+- 1 other change since v0.15.0, not dependency updates: review it before tagging
 
 Release it with [Release 2 · Tag](https://github.com/sliceworkz/eventstore/actions/workflows/create-release-tag-and-bump.yaml) (*Run workflow*, branch `release/0.15`), or:
 

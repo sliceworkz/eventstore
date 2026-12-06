@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-05T09:32:01+01:00",
+  "runAt": "2026-12-06T09:19:06+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.15",
-  "commit": "f0fc96de6f0a5cce3667910ee7d24538a14d669a",
+  "commit": "8e39d76ad412908299b24f7444b6f398d2da0e99",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47499561634",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47627211901",
   "dryRun": false,
   "projectVersion": "0.15.1-SNAPSHOT",
   "policy": {
@@ -69,22 +69,24 @@
         "subject": "Minor dependency updates (#314)"
       }
     ],
-    "otherChanges": 0,
+    "otherChanges": 1,
     "ci": {
-      "commit": "f0fc96de6f0a5cce3667910ee7d24538a14d669a",
+      "commit": "8e39d76ad412908299b24f7444b6f398d2da0e99",
       "state": "green"
     },
     "readiness": {
       "verdict": "ready",
       "lastTag": "v0.15.0",
-      "commit": "f0fc96de6f0a5cce3667910ee7d24538a14d669a",
+      "commit": "8e39d76ad412908299b24f7444b6f398d2da0e99",
       "headMoved": false,
       "ci": "green",
       "dependencyUpdates": 2,
-      "otherChanges": 0,
+      "otherChanges": 1,
       "fixes": [],
       "reasons": [],
-      "notes": [],
+      "notes": [
+        "1 other change since v0.15.0, not dependency updates: review it before tagging"
+      ],
       "workflow": {
         "name": "Release 2 \u00b7 Tag",
         "file": "create-release-tag-and-bump.yaml",
@@ -97,7 +99,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-05T08:33:19+00:00"
+      "at": "2026-12-06T08:20:48+00:00"
     }
   },
   "releaseScan": {
@@ -137,7 +139,7 @@
       ],
       "own": false,
       "group": null,
-      "newest": "2.25.3"
+      "newest": "2.26.0"
     },
     {
       "ecosystem": "maven",
@@ -482,10 +484,28 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [],
+  "updates": [
+    {
+      "ecosystem": "maven",
+      "name": "maven.maven-versions-plugin.version",
+      "where": "pom.xml",
+      "current": "2.25.3",
+      "kind": "property",
+      "artifacts": [
+        "org.codehaus.mojo:versions-maven-plugin"
+      ],
+      "own": false,
+      "group": null,
+      "level": "minor",
+      "target": "2.26.0",
+      "outcome": "held-back",
+      "eligibleFrom": "2026-12-07T01:26:02+00:00",
+      "reason": "cooldown"
+    }
+  ],
   "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-05T08:33:18+00:00",
+  "pullRequestsReadAt": "2026-12-06T08:20:47+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -493,8 +513,8 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-05T06:20:24Z",
-    "sbomOrigin": "ci-artifact (run 46696898740)",
+    "dbBuilt": "2026-12-06T06:20:04Z",
+    "sbomOrigin": "ci-artifact (run 47506224085)",
     "sboms": [
       "library",
       "test-kit"

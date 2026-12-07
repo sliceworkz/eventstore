@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-06T09:54:53+01:00",
+  "runAt": "2026-12-07T10:53:25+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "develop",
   "commit": "2573173431974d9254371956f9dc65db61e0bd7b",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47630296251",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47794483004",
   "dryRun": false,
   "projectVersion": "0.16.0-SNAPSHOT",
   "policy": {
@@ -429,14 +429,50 @@
       "group": null,
       "level": "minor",
       "target": "2.26.0",
-      "outcome": "held-back",
-      "eligibleFrom": "2026-12-07T01:26:02+00:00",
-      "reason": "cooldown"
+      "action": "merge",
+      "batch": "auto",
+      "published": "2026-12-06",
+      "outcome": "planned"
     }
   ],
-  "batches": [],
-  "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-06T08:56:42+00:00",
+  "batches": [
+    {
+      "key": "auto",
+      "branch": "deps/develop/auto",
+      "action": "merge",
+      "level": "merge",
+      "transitive": false,
+      "commit": "85d76a00176d2dd9f793ad7c973bfdc0b451302f",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 324,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "maven.maven-versions-plugin.version",
+          "where": "pom.xml",
+          "level": "minor",
+          "from": "2.25.3",
+          "to": "2.26.0",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": []
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 324,
+      "url": "https://github.com/sliceworkz/eventstore/pull/324",
+      "head": "deps/develop/auto",
+      "title": "Dependency updates on develop",
+      "ci": "green",
+      "autoMerge": true
+    }
+  ],
+  "pullRequestsReadAt": "2026-12-07T10:02:30+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -444,7 +480,7 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-06T06:20:04Z",
+    "dbBuilt": "2026-12-07T06:29:24Z",
     "sbomOrigin": "ci-artifact (run 47506183911)",
     "sboms": [
       "library",

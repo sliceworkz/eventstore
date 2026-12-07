@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-06T09:19:06+01:00",
+  "runAt": "2026-12-07T10:05:46+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.15",
   "commit": "8e39d76ad412908299b24f7444b6f398d2da0e99",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47627211901",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47786437656",
   "dryRun": false,
   "projectVersion": "0.15.1-SNAPSHOT",
   "policy": {
@@ -75,7 +75,7 @@
       "state": "green"
     },
     "readiness": {
-      "verdict": "ready",
+      "verdict": "not-ready",
       "lastTag": "v0.15.0",
       "commit": "8e39d76ad412908299b24f7444b6f398d2da0e99",
       "headMoved": false,
@@ -83,7 +83,9 @@
       "dependencyUpdates": 2,
       "otherChanges": 1,
       "fixes": [],
-      "reasons": [],
+      "reasons": [
+        "pipeline PR #323 is about to merge: release after it, so its updates are in"
+      ],
       "notes": [
         "1 other change since v0.15.0, not dependency updates: review it before tagging"
       ],
@@ -99,7 +101,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-06T08:20:48+00:00"
+      "at": "2026-12-07T09:15:13+00:00"
     }
   },
   "releaseScan": {
@@ -498,14 +500,50 @@
       "group": null,
       "level": "minor",
       "target": "2.26.0",
-      "outcome": "held-back",
-      "eligibleFrom": "2026-12-07T01:26:02+00:00",
-      "reason": "cooldown"
+      "action": "merge-each",
+      "batch": "minor-maven.maven-versions-plugin.version",
+      "published": "2026-12-06",
+      "outcome": "planned"
     }
   ],
-  "batches": [],
-  "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-06T08:20:47+00:00",
+  "batches": [
+    {
+      "key": "minor-maven.maven-versions-plugin.version",
+      "branch": "deps/release/0.15/minor-maven.maven-versions-plugin.version",
+      "action": "merge-each",
+      "level": "minor",
+      "transitive": false,
+      "commit": "996c277efc44aa1e072c71ae0b407f3379e838ee",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 323,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "maven.maven-versions-plugin.version",
+          "where": "pom.xml",
+          "level": "minor",
+          "from": "2.25.3",
+          "to": "2.26.0",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": []
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 323,
+      "url": "https://github.com/sliceworkz/eventstore/pull/323",
+      "head": "deps/release/0.15/minor-maven.maven-versions-plugin.version",
+      "title": "Minor update on release/0.15: maven.maven-versions-plugin.version 2.25.3 -> 2.26.0",
+      "ci": "green",
+      "autoMerge": true
+    }
+  ],
+  "pullRequestsReadAt": "2026-12-07T09:15:12+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -513,7 +551,7 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-06T06:20:04Z",
+    "dbBuilt": "2026-12-07T06:29:24Z",
     "sbomOrigin": "ci-artifact (run 47506224085)",
     "sboms": [
       "library",

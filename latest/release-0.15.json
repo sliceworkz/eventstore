@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-07T10:05:46+01:00",
+  "runAt": "2026-12-07T10:25:23+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.15",
-  "commit": "8e39d76ad412908299b24f7444b6f398d2da0e99",
+  "commit": "191a91f29835e55adcd27c8079ae32057fc441ae",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47786437656",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/47789710317",
   "dryRun": false,
   "projectVersion": "0.15.1-SNAPSHOT",
   "policy": {
@@ -61,6 +61,10 @@
     "tagDate": "2026-11-26T20:38:57Z",
     "dependencyUpdates": [
       {
+        "commit": "191a91f29835e55adcd27c8079ae32057fc441ae",
+        "subject": "Minor update: maven.maven-versions-plugin.version 2.25.3 -> 2.26.0 (#323)"
+      },
+      {
         "commit": "f0fc96de6f0a5cce3667910ee7d24538a14d669a",
         "subject": "Dependency updates (#318)"
       },
@@ -71,21 +75,19 @@
     ],
     "otherChanges": 1,
     "ci": {
-      "commit": "8e39d76ad412908299b24f7444b6f398d2da0e99",
+      "commit": "191a91f29835e55adcd27c8079ae32057fc441ae",
       "state": "green"
     },
     "readiness": {
-      "verdict": "not-ready",
+      "verdict": "ready",
       "lastTag": "v0.15.0",
-      "commit": "8e39d76ad412908299b24f7444b6f398d2da0e99",
+      "commit": "191a91f29835e55adcd27c8079ae32057fc441ae",
       "headMoved": false,
       "ci": "green",
-      "dependencyUpdates": 2,
+      "dependencyUpdates": 3,
       "otherChanges": 1,
       "fixes": [],
-      "reasons": [
-        "pipeline PR #323 is about to merge: release after it, so its updates are in"
-      ],
+      "reasons": [],
       "notes": [
         "1 other change since v0.15.0, not dependency updates: review it before tagging"
       ],
@@ -101,7 +103,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-07T09:15:13+00:00"
+      "at": "2026-12-07T09:27:06+00:00"
     }
   },
   "releaseScan": {
@@ -134,7 +136,7 @@
       "ecosystem": "maven",
       "name": "maven.maven-versions-plugin.version",
       "where": "pom.xml",
-      "current": "2.25.3",
+      "current": "2.26.0",
       "kind": "property",
       "artifacts": [
         "org.codehaus.mojo:versions-maven-plugin"
@@ -486,64 +488,10 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [
-    {
-      "ecosystem": "maven",
-      "name": "maven.maven-versions-plugin.version",
-      "where": "pom.xml",
-      "current": "2.25.3",
-      "kind": "property",
-      "artifacts": [
-        "org.codehaus.mojo:versions-maven-plugin"
-      ],
-      "own": false,
-      "group": null,
-      "level": "minor",
-      "target": "2.26.0",
-      "action": "merge-each",
-      "batch": "minor-maven.maven-versions-plugin.version",
-      "published": "2026-12-06",
-      "outcome": "planned"
-    }
-  ],
-  "batches": [
-    {
-      "key": "minor-maven.maven-versions-plugin.version",
-      "branch": "deps/release/0.15/minor-maven.maven-versions-plugin.version",
-      "action": "merge-each",
-      "level": "minor",
-      "transitive": false,
-      "commit": "996c277efc44aa1e072c71ae0b407f3379e838ee",
-      "error": null,
-      "outcome": "pr-opened",
-      "pr": 323,
-      "changes": [
-        {
-          "ecosystem": "maven",
-          "name": "maven.maven-versions-plugin.version",
-          "where": "pom.xml",
-          "level": "minor",
-          "from": "2.25.3",
-          "to": "2.26.0",
-          "applied": true,
-          "error": null,
-          "follows": null
-        }
-      ],
-      "lockfileChanges": []
-    }
-  ],
-  "pullRequests": [
-    {
-      "number": 323,
-      "url": "https://github.com/sliceworkz/eventstore/pull/323",
-      "head": "deps/release/0.15/minor-maven.maven-versions-plugin.version",
-      "title": "Minor update on release/0.15: maven.maven-versions-plugin.version 2.25.3 -> 2.26.0",
-      "ci": "green",
-      "autoMerge": true
-    }
-  ],
-  "pullRequestsReadAt": "2026-12-07T09:15:12+00:00",
+  "updates": [],
+  "batches": [],
+  "pullRequests": [],
+  "pullRequestsReadAt": "2026-12-07T09:27:05+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -552,7 +500,7 @@
   "vulnerabilities": {
     "grype": "v0.121.0",
     "dbBuilt": "2026-12-07T06:29:24Z",
-    "sbomOrigin": "ci-artifact (run 47506224085)",
+    "sbomOrigin": "ci-artifact (run 47788066540)",
     "sboms": [
       "library",
       "test-kit"

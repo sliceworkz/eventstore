@@ -378,9 +378,17 @@ covered by the destroyed key exactly as before.
 - **The race is accepted.** An append sealing a value for a subject in flight while that subject is
   erased can land a value after the deletion; its key is new and live, so it is not erased data but new
   data, erased by the next erasure of the subject. Nothing coordinates the two.
-- **What it costs** is a lookup per page on read — one `ref = ANY(?)` query on PostgreSQL, only for a
-  page holding references — and an insert per value on write, in the same round trip. The benchmark
-  pair `shredding-cost` / `shredding-cost-detached` measures it.
+- **What it costs is paid on read, not on write.** Measured with the pair `shredding-cost` /
+  `shredding-cost-detached` (Testcontainers PG18 on a developer machine, a 500-event page of the crm
+  context, every event holding two sealed values): appends are unchanged within their error bars, the
+  value's row riding in the event's own statement; a typed read goes 5.3 → 8.8 ms per page on
+  PostgreSQL (≈ 7 µs per event) and 3.0 → 4.9 ms in memory, a raw read 2.6 → 5.6 ms and 0.36 → 2.2 ms.
+  The in-memory figure, which has no lookup to pay, says where most of it goes: the payload is parsed
+  and written back to put each value in its place, and the serde then parses it again. PostgreSQL adds
+  one `ref = ANY(?)` query per page, only for a page holding references. The alternative — the SPI
+  carrying parsed payloads so the rewrite is not followed by a second parse — would change the SPI's
+  payload from text to a tree for every backend and every caller of the raw path, for a cost paid only
+  by events holding personal data on a storage that chose to detach it.
 - **Rejected alternatives.** A plaintext side table that is deleted instead of encrypted: erasure would
   then not reach WAL, replicas or backups, which crypto-shredding does by construction. A column on the
   event row, nulled by an `UPDATE`: the log stops being append-only, and the dead tuples remain until

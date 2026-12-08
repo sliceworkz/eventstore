@@ -1476,6 +1476,9 @@ each figure as Testcontainers-on-a-developer-machine unless the module file says
   which flips OR-of-facts reads to full materialisation (5.4×). Sharing only a *database* with idle
   neighbour stores costs nothing measurable; a busy neighbour is the `pg_snapshot_xmin` hazard in
   the postgres notes.
+- **Keeping personal data detached costs on the read, not the write** (`shredding-cost` ⇄
+  `shredding-cost-detached`): ≈ 7 µs per event holding references on PostgreSQL, mostly the payload
+  rewrite that embeds the values, which the in-memory store pays too; appends do not move.
 - **Every target is measured unobserved** (`EventStoreObserver.NOOP`). What an observer costs is the
   observer's own, measured with it, outside this suite.
 - The DCB check's criteria-derived shape — the probe for cursor-bearing criteria, the

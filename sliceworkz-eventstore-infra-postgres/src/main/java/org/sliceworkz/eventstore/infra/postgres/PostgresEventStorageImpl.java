@@ -17,6 +17,8 @@
  */
 package org.sliceworkz.eventstore.infra.postgres;
 
+import org.sliceworkz.eventstore.shredding.DetachedValueAudit;
+import java.util.Collection;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -3740,6 +3742,78 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 			}
 			throw new EventStorageException("failed to delete the detached values of subject %s/%s".formatted(subjectType, subjectId), e);
 		}
+	}
+
+	/**
+	 * Counts what {@code <prefix>detached_values} holds, never selecting a value. A table that was never
+	 * created holds nothing, whatever the setting: under {@code VALIDATE}/{@code NONE} a storage set to
+	 * embed may run on a database without it.
+	 */
+	@Override
+	public Optional<DetachedValueAudit> detachedValueAudit ( ) {
+		return Optional.of(new DetachedValueAudit() {
+
+			@Override
+			public List<CategoryTotals> categories ( ) {
+				checkNotClosed();
+				String sql = ( "SELECT subject_category, count(DISTINCT (subject_type, subject_id)) AS subjects, count(*) AS detached "
+						+ "FROM %sdetached_values GROUP BY subject_category ORDER BY subject_category" ).formatted(prefix);
+				try ( Connection connection = dataSource.getConnection();
+						PreparedStatement stmt = connection.prepareStatement(sql);
+						ResultSet rs = stmt.executeQuery() ) {
+					List<CategoryTotals> totals = new ArrayList<>();
+					while ( rs.next() ) {
+						totals.add(new CategoryTotals(rs.getString("subject_category"), rs.getLong("subjects"), rs.getLong("detached")));
+					}
+					return totals;
+				} catch ( SQLException e ) {
+					if ( isUndefinedTable(e) ) {
+						return List.of();
+					}
+					throw new EventStorageException("failed to count the detached values", e);
+				}
+			}
+
+			@Override
+			public Map<KeyId, Long> valuesSealedUnder ( Collection<SealedUnder> keys ) {
+				if ( keys == null || keys.stream().anyMatch(Objects::isNull) ) {
+					throw new IllegalArgumentException("keys cannot be null or hold a null");
+				}
+				checkNotClosed();
+				Map<KeyId, Long> counts = new LinkedHashMap<>();
+				keys.forEach(key -> counts.put(key.key(), 0L));
+				if ( keys.isEmpty() ) {
+					return counts;
+				}
+				// the subject columns lead the subject index, so each tuple is an index probe; the key id
+				// alone has no index and needs none
+				String tuples = String.join(", ", java.util.Collections.nCopies(keys.size(), "(?, ?, ?, ?)"));
+				String sql = ( "SELECT key_id, count(*) AS detached FROM %sdetached_values "
+						+ "WHERE (subject_type, subject_id, subject_category, key_id) IN (%s) GROUP BY key_id" ).formatted(prefix, tuples);
+				try ( Connection connection = dataSource.getConnection();
+						PreparedStatement stmt = connection.prepareStatement(sql) ) {
+					int i = 1;
+					for ( SealedUnder key : keys ) {
+						stmt.setString(i++, key.subject().type());
+						stmt.setString(i++, key.subject().id());
+						stmt.setString(i++, key.subject().category());
+						stmt.setString(i++, key.key().value());
+					}
+					try ( ResultSet rs = stmt.executeQuery() ) {
+						while ( rs.next() ) {
+							counts.put(KeyId.of(rs.getString("key_id")), rs.getLong("detached"));
+						}
+					}
+					return counts;
+				} catch ( SQLException e ) {
+					if ( isUndefinedTable(e) ) {
+						return counts;
+					}
+					throw new EventStorageException("failed to count the detached values", e);
+				}
+			}
+
+		});
 	}
 
 	/** SQLSTATE {@code undefined_table}. */

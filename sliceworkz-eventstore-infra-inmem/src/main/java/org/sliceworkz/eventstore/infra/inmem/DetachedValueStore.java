@@ -60,6 +60,14 @@ public interface DetachedValueStore {
 	long erase ( String subjectType, String subjectId, String category );
 
 	/**
+	 * Every value held, for the storage's {@link org.sliceworkz.eventstore.shredding.DetachedValueAudit audit},
+	 * which counts them and hands none of them out.
+	 *
+	 * @return the values, as a copy the caller may keep
+	 */
+	java.util.Collection<DetachedValue> values ( );
+
+	/**
 	 * @return a store holding its values in memory, as the in-memory storage does by default
 	 */
 	static DetachedValueStore inMemory ( ) {
@@ -97,6 +105,11 @@ public interface DetachedValueStore {
 			long before = values.size();
 			values.values().removeIf(value -> value.belongsTo(subjectType, subjectId, category));
 			return before - values.size();
+		}
+
+		@Override
+		public java.util.Collection<DetachedValue> values ( ) {
+			return List.copyOf(values.values());
 		}
 
 	}

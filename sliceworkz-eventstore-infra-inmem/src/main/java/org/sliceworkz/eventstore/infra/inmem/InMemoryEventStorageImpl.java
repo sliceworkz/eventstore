@@ -17,6 +17,9 @@
  */
 package org.sliceworkz.eventstore.infra.inmem;
 
+import org.sliceworkz.eventstore.shredding.KeyId;
+import org.sliceworkz.eventstore.shredding.DetachedValueAudit;
+import java.util.Collection;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -737,6 +740,33 @@ class InMemoryEventStorageImpl implements EventStorage {
 	@Override
 	public PersonalDataPlacement personalDataPlacement ( ) {
 		return personalDataPlacement;
+	}
+
+	/**
+	 * Counts what the {@link DetachedValueStore} holds, under the monitor that writes it. A closed storage
+	 * refuses, as every read does.
+	 */
+	@Override
+	public Optional<DetachedValueAudit> detachedValueAudit ( ) {
+		return Optional.of(new DetachedValueAudit() {
+
+			@Override
+			public List<CategoryTotals> categories ( ) {
+				return DetachedValueCounts.categories(heldValues());
+			}
+
+			@Override
+			public Map<KeyId, Long> valuesSealedUnder ( Collection<SealedUnder> keys ) {
+				return DetachedValueCounts.sealedUnder(heldValues(), keys);
+			}
+
+		});
+	}
+
+	/** The values held beside the events, read under the monitor that writes them. */
+	private synchronized Collection<DetachedValue> heldValues ( ) {
+		checkNotClosed();
+		return detachedValues.values();
 	}
 
 	/**

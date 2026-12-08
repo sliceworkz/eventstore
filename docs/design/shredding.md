@@ -375,6 +375,17 @@ covered by the destroyed key exactly as before.
   already erased stays a reference (there is nothing to move) and reads as shredded on the target only
   when the keys moved across shredded — the import notes above hold unchanged. A value whose key is gone
   but whose ciphertext still sits embedded in the source is detached on a detached target like any other.
+- **What a storage holds beside its events can be reported, counted and never handed out.**
+  `EventStorage.detachedValueAudit()` answers a `DetachedValueAudit`, the counterpart of
+  `ShreddingAudit` on the other side of an erasure: per category, how many subjects and values are held
+  (`categories()`), and per key, how many values are still held under it (`valuesSealedUnder`). A
+  destroyed key with values still held under it is an erasure that stopped after the keys, which a
+  report can flag and a repeated erasure finishes. Counted per key rather than per subject, because a
+  subject erased and provided again holds values under a new key, and counted by subject a finished
+  erasure would look unfinished; the subject travels with the key so PostgreSQL finds the rows through
+  its subject index, with no index on the key id. It reports what the storage holds, not how it is set:
+  a storage that never detached a value reports nothing, a switched store reports what it detached
+  before. Empty for a storage that cannot report, so silence is never read as "holds nothing".
 - **The race is accepted.** An append sealing a value for a subject in flight while that subject is
   erased can land a value after the deletion; its key is new and live, so it is not erased data but new
   data, erased by the next erasure of the subject. Nothing coordinates the two.

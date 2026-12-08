@@ -1342,10 +1342,13 @@ audit.** It holds the reasons and the rejected alternatives. The rules:
   key → `Shredded`, withheld → `Withheld`, live key → `ShreddingException`, never "erased".
 - An import converts between the forms by the target's setting; a value whose key was erased travels as
   its reference.
+- **`EventStorage.detachedValueAudit()` reports what is held beside the events**, counts only:
+  `categories()` (subjects and values per category) and `valuesSealedUnder(keys)` (per key, with its
+  subject). It reports what is held, not the setting; empty means "cannot report", never "holds nothing".
 
 Tests: `ShreddableEventDataTest` and `DetachedShreddableEventDataTest` (TCK, per backend),
-`DetachedPersonalDataTest` (TCK: erasure, switched and mixed stores, import in every direction),
-`DetachedPayloadsTest`, `InMemoryFsDetachedValuesTest`, `PostgresDetachedValuesTableTest`,
+`DetachedPersonalDataTest` (TCK: erasure, the audit, switched and mixed stores, import in every direction),
+`DetachedPayloadsTest`, `DetachedValueAuditTest`, `InMemoryFsDetachedValuesTest`, `PostgresDetachedValuesTableTest`,
 `ReaderEntitlementTest`, `AesGcmShreddingCodecTest`,
 `CodecLessShreddableSerdeTest`, `KeyCacheTest`, `PostgresShreddingKeyStoreCacheTest`,
 `PostgresShreddingReportingRoleTest`, `StorageShreddingCodecTest`, `PostgresShreddingBuilderTest`.

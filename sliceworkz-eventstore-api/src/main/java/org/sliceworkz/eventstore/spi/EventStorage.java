@@ -520,6 +520,21 @@ public interface EventStorage extends AutoCloseable {
 	}
 
 	/**
+	 * What this storage holds beside its events, for a report: counts, never values.
+	 * <p>
+	 * Answered whatever {@link #personalDataPlacement()} is, since a storage set to embed may hold values
+	 * detached before it was. A storage that has never detached a value answers an audit reporting
+	 * nothing.
+	 * <p>
+	 * The default is empty: a storage that does not say it cannot report is not claiming to hold nothing.
+	 *
+	 * @return the audit, or empty when this storage cannot report on what it holds beside its events
+	 */
+	default Optional<org.sliceworkz.eventstore.shredding.DetachedValueAudit> detachedValueAudit ( ) {
+		return Optional.empty();
+	}
+
+	/**
 	 * Where a storage writes the ciphertext of a protected value.
 	 * <p>
 	 * Either way the value is encrypted under its subject's key, and either way destroying the key makes

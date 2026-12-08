@@ -196,6 +196,11 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 	}
 
 	@Override
+	public java.util.Optional<org.sliceworkz.eventstore.shredding.DetachedValueAudit> detachedValueAudit ( ) {
+		return delegate.detachedValueAudit();
+	}
+
+	@Override
 	public long eraseDetachedValues ( String subjectType, String subjectId, String category ) {
 		// deletes the files, under the delegate's monitor
 		return delegate.eraseDetachedValues(subjectType, subjectId, category);

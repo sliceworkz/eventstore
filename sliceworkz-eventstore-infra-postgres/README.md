@@ -126,7 +126,10 @@ an erasure be made untraceable, and turn the deleted subject's events unreadable
 The detached values table needs `DELETE`, and only for erasure: it holds the ciphertext of personal
 data kept beside its event (`PersonalDataPlacement.DETACHED`), and an erasure destroys the key first
 and then deletes the subject's values. It needs no `UPDATE`: a value is written once, with its event,
-and never changed. A role that must not read personal data at all needs no privilege on it.
+and never changed. A role that must not read personal data at all needs no privilege on it — except to
+report on it: `detachedValueAudit()` counts rows by subject, category and key, and a reporting role
+granted `SELECT` on those columns only (`GRANT SELECT (subject_type, subject_id, subject_category, key_id)
+ON <prefix>detached_values TO <reporting_role>;`) answers it without being able to read a ciphertext.
 
 A role that must read the events but never the personal data in them is granted every column of the
 key table *except* `key_material`:

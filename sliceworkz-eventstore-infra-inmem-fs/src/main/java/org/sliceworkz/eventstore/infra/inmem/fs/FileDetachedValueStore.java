@@ -124,6 +124,11 @@ final class FileDetachedValueStore implements DetachedValueStore {
 	}
 
 	/** How many values are held; for tests. */
+	@Override
+	public java.util.Collection<DetachedValue> values ( ) {
+		return List.copyOf(values.values());
+	}
+
 	int size ( ) {
 		return values.size();
 	}

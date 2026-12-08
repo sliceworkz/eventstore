@@ -29,6 +29,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -44,6 +45,9 @@ import org.sliceworkz.eventstore.query.EventFilter;
 import org.sliceworkz.eventstore.query.Limit;
 import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
 import org.sliceworkz.eventstore.shredding.DataSubject;
+import org.sliceworkz.eventstore.shredding.DetachedValueAudit;
+import org.sliceworkz.eventstore.shredding.KeyAuditQuery;
+import org.sliceworkz.eventstore.shredding.ShreddingAudit;
 import org.sliceworkz.eventstore.shredding.ErasureReason;
 import org.sliceworkz.eventstore.shredding.ErasureReport;
 import org.sliceworkz.eventstore.shredding.Shreddable;
@@ -52,6 +56,7 @@ import org.sliceworkz.eventstore.shredding.ShreddingException;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore;
 import org.sliceworkz.eventstore.shredding.SubjectErasureReport;
 import org.sliceworkz.eventstore.spi.EventStorage;
+import org.sliceworkz.eventstore.spi.EventStorageClosedException;
 import org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement;
 import org.sliceworkz.eventstore.spi.EventStorage.StoredEvent;
 import org.sliceworkz.eventstore.stream.AppendCriteria;
@@ -201,6 +206,65 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 		assertTrue(store(storage()).erase(ALICE.type(), ALICE.id(), ErasureReason.of("art.17, once more")).isNoop());
 		assertEquals(1, count(REFERENCE, rawPayloads(storage()).getFirst()));
+	}
+
+	// --- what the storage reports it holds beside its events ------------------------------------------
+
+	@ForEachBackend
+	void theAuditCountsTheValuesHeldPerCategoryAndPerKey ( ) {
+		EventStream<PaymentEvent> payments = stream(storage());
+		payments.append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
+		payments.append(AppendCriteria.none(), Event.of(carolToBob("t-2"), Tags.none()));
+		payments.append(AppendCriteria.none(), Event.of(new ContactRecorded("c-1",
+				Shreddable.of("Alice Martin", ALICE.withCategory("marketing")), Shreddable.of("alice@example.org", ALICE.withCategory("marketing"))), Tags.none()));
+
+		DetachedValueAudit audit = storage().detachedValueAudit().orElseThrow();
+		assertEquals(List.of(
+				new DetachedValueAudit.CategoryTotals("default", 3, 4),
+				new DetachedValueAudit.CategoryTotals("marketing", 1, 2)), audit.categories(),
+				"Alice, Bob twice and Carol in the default category; Alice's two values in marketing");
+
+		DetachedValueAudit.SealedUnder bobs = sealedUnder(BOB);
+		DetachedValueAudit.SealedUnder alices = sealedUnder(ALICE);
+		assertEquals(Map.of(bobs.key(), 2L, alices.key(), 1L), audit.valuesSealedUnder(List.of(bobs, alices)));
+
+		// a key is counted with its own subject only, which is how its values are found
+		DetachedValueAudit.SealedUnder bobsKeyAsCarols = new DetachedValueAudit.SealedUnder(CAROL, bobs.key());
+		assertEquals(Map.of(bobs.key(), 0L), audit.valuesSealedUnder(List.of(bobsKeyAsCarols)));
+		assertEquals(Map.of(), audit.valuesSealedUnder(List.of()));
+	}
+
+	@ForEachBackend
+	void theAuditTellsAFinishedErasureFromOneThatStoppedAfterTheKeys ( ) {
+		stream(storage()).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
+		DetachedValueAudit.SealedUnder alices = sealedUnder(ALICE);
+		DetachedValueAudit audit = storage().detachedValueAudit().orElseThrow();
+
+		keys().shred(ALICE, ErasureReason.of("art.17")); // keys destroyed, values not yet deleted
+		assertEquals(Map.of(alices.key(), 1L), audit.valuesSealedUnder(List.of(alices)), "the key is gone, its value is still held");
+
+		store(storage()).erase(ALICE.type(), ALICE.id(), ErasureReason.of("art.17, repeated"));
+		assertEquals(Map.of(alices.key(), 0L), audit.valuesSealedUnder(List.of(alices)), "finished");
+		assertEquals(List.of(new DetachedValueAudit.CategoryTotals("default", 1, 1)), audit.categories(), "Bob's value is still held");
+	}
+
+	@ForEachBackend
+	void aStorageThatNeverDetachedReportsNothing ( ) {
+		EventStorage embedding = otherStorage("embedding", PersonalDataPlacement.EMBEDDED);
+		stream(embedding).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
+
+		DetachedValueAudit audit = embedding.detachedValueAudit().orElseThrow();
+		assertEquals(List.of(), audit.categories());
+		DetachedValueAudit.SealedUnder alices = sealedUnder(ALICE);
+		assertEquals(Map.of(alices.key(), 0L), audit.valuesSealedUnder(List.of(alices)));
+	}
+
+	@ForEachBackend
+	void aClosedStorageRefusesToReport ( ) {
+		EventStorage detaching = otherStorage("closing", PersonalDataPlacement.DETACHED);
+		DetachedValueAudit audit = detaching.detachedValueAudit().orElseThrow();
+		detaching.close();
+		assertThrows(EventStorageClosedException.class, audit::categories);
 	}
 
 	@ForEachBackend
@@ -418,6 +482,13 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 		return new TransferMade(id, 1200, "carol-13", "bob-77",
 				Shreddable.of(new PartyDetails("Carol Peeters", "BE71 0961 2345 6769"), CAROL),
 				Shreddable.of(new PartyDetails("Bob Jansen", "NL91 ABNA 0417 1643 00"), BOB));
+	}
+
+	/** The key the subject's values are sealed under, as the key store reports it. */
+	private DetachedValueAudit.SealedUnder sealedUnder ( DataSubject subject ) {
+		ShreddingAudit.KeyRecord record = keys().audit().orElseThrow()
+				.keys(KeyAuditQuery.forSubject(subject.type(), subject.id()).withCategory(subject.category())).getFirst();
+		return new DetachedValueAudit.SealedUnder(subject, record.id());
 	}
 
 	/** The storage the scenario works on, the reopened one when it was reopened. */

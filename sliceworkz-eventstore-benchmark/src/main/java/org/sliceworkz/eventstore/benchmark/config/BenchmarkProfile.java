@@ -197,7 +197,7 @@ public record BenchmarkProfile (
 			List<TargetSpec> unshredded = targets.stream().filter(t -> !t.shredding()).toList();
 			if ( !unshredded.isEmpty() ) {
 				throw new IllegalArgumentException(
-						"profile '%s' has a SHREDDED corpus but %d of its targets have shredding off; those stores would reject every crm event at stream creation"
+						"profile '%s' has a shredded corpus but %d of its targets have shredding off; those stores would reject every crm event at stream creation"
 								.formatted(name, unshredded.size()));
 			}
 		}

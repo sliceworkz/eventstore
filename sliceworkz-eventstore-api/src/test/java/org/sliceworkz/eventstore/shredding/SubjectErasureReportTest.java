@@ -79,4 +79,28 @@ public class SubjectErasureReportTest {
 		assertThrows(IllegalArgumentException.class, () -> new SubjectErasureReport("customer", "alice-42", REASON, null));
 	}
 
+
+	@Test
+	void detachedValuesDeletedAreCountedAndMakeAnErasureNoNoop ( ) {
+		DataSubject alice = DataSubject.of("customer", "alice-42");
+		ErasureReason reason = ErasureReason.of("art.17");
+
+		ErasureReport keysOnly = new ErasureReport(alice, reason, List.of(), Instant.now());
+		assertEquals(0, keysOnly.detachedValuesErased());
+		assertTrue(keysOnly.isNoop());
+		// a repeated erasure: the keys were destroyed by one that stopped before the values went
+		ErasureReport finishing = keysOnly.withDetachedValuesErased(3);
+		assertEquals(3, finishing.detachedValuesErased());
+		assertFalse(finishing.isNoop());
+		assertTrue(finishing.toString().contains("3 detached value(s) deleted"), finishing.toString());
+
+		SubjectErasureReport subject = new SubjectErasureReport("customer", "alice-42", reason, List.of());
+		assertTrue(subject.isNoop());
+		assertFalse(subject.withDetachedValuesErased(2).isNoop());
+		assertEquals(2, subject.withDetachedValuesErased(2).detachedValuesErased());
+
+		assertThrows(IllegalArgumentException.class, () -> keysOnly.withDetachedValuesErased(-1));
+		assertThrows(IllegalArgumentException.class, () -> subject.withDetachedValuesErased(-1));
+	}
+
 }

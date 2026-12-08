@@ -38,7 +38,8 @@ public class InMemoryBackend implements EventStoreBackend {
 
 	@Override
 	public EventStorage createEventStorage ( StorageOptions options ) {
-		InMemoryEventStorage.Builder builder = InMemoryEventStorage.newBuilder().name(storeName(options));
+		InMemoryEventStorage.Builder builder = InMemoryEventStorage.newBuilder().name(storeName(options))
+				.personalDataPlacement(options.placement());
 		if ( options.resultLimit() != null ) {
 			builder.resultLimit(options.resultLimit());
 		}
@@ -54,7 +55,8 @@ public class InMemoryBackend implements EventStoreBackend {
 		// exhaustive, so a new capability forces a deliberate decision here
 		return switch (capability) {
 			case IMPORT, TABLE_PREFIX, RESULT_LIMIT, LEASE -> true;
-			case RAW_STORAGE_ACCESS -> false;
+			// the data goes with the storage object, so there is nothing to reopen
+			case RAW_STORAGE_ACCESS, REOPEN -> false;
 		};
 	}
 

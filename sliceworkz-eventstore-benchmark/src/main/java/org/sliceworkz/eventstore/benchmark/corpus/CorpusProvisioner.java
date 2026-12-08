@@ -135,7 +135,8 @@ public final class CorpusProvisioner {
 
 		TargetSpec provisioning = new TargetSpec(targetSpec.backend(), targetSpec.server(), targetSpec.image(),
 				spec.requiresShredding() || targetSpec.shredding(), targetSpec.resultLimit(),
-				TargetSpec.SchemaMode.ENSURE, targetSpec.notificationStartupTimeout());
+				TargetSpec.SchemaMode.ENSURE, targetSpec.notificationStartupTimeout(),
+				spec.detachesPersonalData() || targetSpec.detachPersonalData());
 
 		BenchmarkTarget target = TargetFactory.open(provisioning, prefix);
 		try {
@@ -239,7 +240,8 @@ public final class CorpusProvisioner {
 			LongConsumer progress ) {
 		TargetSpec provisioning = new TargetSpec(targetSpec.backend(), targetSpec.server(), targetSpec.image(),
 				neighbourSpec.requiresShredding(), targetSpec.resultLimit(),
-				TargetSpec.SchemaMode.ENSURE, targetSpec.notificationStartupTimeout());
+				TargetSpec.SchemaMode.ENSURE, targetSpec.notificationStartupTimeout(),
+				neighbourSpec.detachesPersonalData());
 
 		try ( BenchmarkTarget neighbour = TargetFactory.open(provisioning, neighbourPrefix) ) {
 			CorpusGenerator generator = new CorpusGenerator(neighbourSpec);
@@ -270,7 +272,7 @@ public final class CorpusProvisioner {
 	 */
 	private CorpusFacts generate ( BenchmarkTarget target, LongConsumer progress ) {
 		CorpusGenerator generator = new CorpusGenerator(spec);
-		return spec.payload() == CorpusSpec.PayloadProfile.SHREDDED
+		return spec.payload().sealsPersonalData()
 				? generator.generateByAppending(target.store(), progress)
 				: generator.generateInto(target.storage(), progress);
 	}
@@ -396,7 +398,7 @@ public final class CorpusProvisioner {
 		// the others: an unreachable key store reports every protected value as *erased* rather than
 		// throwing, so a corpus can be written, read back without error, and hold nothing anybody can
 		// use.  Checking the values are actually present is the only thing that catches that.
-		if ( spec.payload() == CorpusSpec.PayloadProfile.SHREDDED ) {
+		if ( spec.payload().sealsPersonalData() ) {
 			requireProtectedValuesReadable(target);
 		}
 	}
@@ -493,7 +495,8 @@ public final class CorpusProvisioner {
 	 * fingerprint claims. Dropping used to reset it as a side effect; here it is asked for.
 	 */
 	private void emptyCorpusTables ( DataSource dataSource ) {
-		List<String> candidates = List.of("events", "bookmarks", "lease_contenders", "leases", "shredding_keys");
+		List<String> candidates = List.of("events", "bookmarks", "lease_contenders", "leases", "shredding_keys",
+				"detached_values");
 		try ( Connection connection = dataSource.getConnection();
 				Statement statement = connection.createStatement() ) {
 

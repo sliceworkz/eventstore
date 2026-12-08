@@ -13,7 +13,7 @@ at 21 and use no API newer than 21.
 **Core Modules:**
 - `sliceworkz-eventstore-api`: Core API interfaces and contracts, plus the SPI (`EventStorage`) a backend implements
 - `sliceworkz-eventstore-impl`: Implementation of the EventStore (streams, serde, upcasting, shredding, observations)
-- `sliceworkz-eventstore-serialization-json`: JSON codecs for stored events and bookmarks, used by the file-backed store
+- `sliceworkz-eventstore-serialization-json`: JSON codecs for stored events and bookmarks, used by the file-backed store, and `DetachedPayloads`, which the backends use to keep personal data detached
 - `sliceworkz-eventstore-infra-inmem`: In-memory storage backend (for development/testing)
 - `sliceworkz-eventstore-infra-inmem-fs`: The in-memory backend persisted to JSON files, for local development that must survive a restart
 - `sliceworkz-eventstore-infra-postgres`: PostgreSQL storage backend (production-ready)
@@ -1322,8 +1322,31 @@ audit.** It holds the reasons and the rejected alternatives. The rules:
   ciphertext only: move the keys too.
 - A component that was a plain field when its events were written cannot be read as a `Shreddable`;
   migrate with `EventStoreImporter.transform` or a `@LegacyEvent` upcaster.
+- **Where the ciphertext is kept is a storage setting, `PersonalDataPlacement`**: `EMBEDDED` (default,
+  the envelope `{alg, dek, sub, iv, ct}` in the payload) or `DETACHED` (`{alg, dek, sub, ref}` in the
+  payload, the ciphertext beside the event: `<prefix>detached_values`, a map in memory, files under
+  `detached-values/`). Still encrypted under the same key; keys and values in separate tables.
+- **The storage converts at its boundary**: it detaches on `append`/`importEvents` and embeds on every
+  read, so SPI payloads are always the embedded form and nothing above the storage knows.
+  `DetachedPayloads` (serialization-json) is the one place that knows both forms. **The setting decides
+  writes only**: a storage reads either form whatever its setting, so a switched store is a mixed store
+  and nothing is migrated or rewritten.
+- **Values are written in the event's transaction**: Postgres in the append statement (a CTE, only when
+  the events were inserted), in memory under the lock, the file store before the event files (orphans
+  removed at start). A detaching Postgres storage refuses to start without its table under
+  `VALIDATE`/`NONE`.
+- **Erasure destroys the keys first, then deletes the values by subject** (`EventStorage.eraseDetachedValues`,
+  category null = all), not in one transaction; `ErasureReport.detachedValuesErased()` counts them. A
+  repeated erasure finishes one that stopped in between. An in-flight append racing an erasure is accepted.
+- **A reference without its value is judged by its key** (`ShreddingCodec.openWithoutCiphertext`): erased
+  key → `Shredded`, withheld → `Withheld`, live key → `ShreddingException`, never "erased".
+- An import converts between the forms by the target's setting; a value whose key was erased travels as
+  its reference.
 
-Tests: `ShreddableEventDataTest` (TCK, per backend), `ReaderEntitlementTest`, `AesGcmShreddingCodecTest`,
+Tests: `ShreddableEventDataTest` and `DetachedShreddableEventDataTest` (TCK, per backend),
+`DetachedPersonalDataTest` (TCK: erasure, switched and mixed stores, import in every direction),
+`DetachedPayloadsTest`, `InMemoryFsDetachedValuesTest`, `PostgresDetachedValuesTableTest`,
+`ReaderEntitlementTest`, `AesGcmShreddingCodecTest`,
 `CodecLessShreddableSerdeTest`, `KeyCacheTest`, `PostgresShreddingKeyStoreCacheTest`,
 `PostgresShreddingReportingRoleTest`, `StorageShreddingCodecTest`, `PostgresShreddingBuilderTest`.
 
@@ -1370,8 +1393,10 @@ and covers **all five in-tree storages**: `inmem`, `inmem-fs`, `postgres:16`, `p
 - Narrow a local run with `-Deventstore.testing.backends=inmem` to skip the containers entirely.
 - Scenarios needing an optional part of the contract declare it —
   `@ForEachBackend(requires = Capability.IMPORT)` — and are *skipped*, not failed, on backends that do
-  not support it. Capabilities: `IMPORT`, `TABLE_PREFIX`, `RESULT_LIMIT`, `RAW_STORAGE_ACCESS`, `LEASE`.
-  The `supports()` default answers true for the first three and false for the last two.
+  not support it. Capabilities: `IMPORT`, `TABLE_PREFIX`, `RESULT_LIMIT`, `RAW_STORAGE_ACCESS`, `LEASE`,
+  `REOPEN` (`reopenEventStorage`: the same data opened again under other `StorageOptions`, for a store
+  switched between settings). The `supports()` default answers true for the first three and false for
+  the rest. `StorageOptions.withPersonalDataPlacement(...)` asks for a detaching storage.
 - `@ForEachBackend(excludingBackends = "inmem-fs")` opts a backend out **for cost, not capability** —
   reported as skipped, so the gap stays visible. Not allowed inside the TCK: a compliance scenario
   that skips a backend proves nothing about it, so use `requires` there instead. **Nothing in the

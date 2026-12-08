@@ -51,18 +51,36 @@ public class InMemoryFsBackend implements EventStoreBackend {
 	public EventStorage createEventStorage ( StorageOptions options ) {
 		try {
 			Path directory = Files.createTempDirectory("eventstore-testing-" + options.discriminator() + "-");
-			InMemoryFsEventStorage.Builder builder = InMemoryFsEventStorage.newBuilder()
-					.name(options.discriminator())
-					.directory(directory);
-			if ( options.resultLimit() != null ) {
-				builder.resultLimit(options.resultLimit());
-			}
-			EventStorage storage = builder.build();
-			directories.put(storage, directory);
-			return storage;
+			return open(directory, options);
 		} catch (IOException e) {
 			throw new IllegalStateException("could not create a directory for the inmem-fs backend", e);
 		}
+	}
+
+	/**
+	 * Closes the storage and opens another on its directory, as a restarted process does.
+	 */
+	@Override
+	public EventStorage reopenEventStorage ( EventStorage storage, StorageOptions options ) {
+		Path directory = directories.remove(storage);
+		if ( directory == null ) {
+			throw new IllegalStateException("no directory known for storage " + storage.name());
+		}
+		storage.close();
+		return open(directory, options);
+	}
+
+	private EventStorage open ( Path directory, StorageOptions options ) {
+		InMemoryFsEventStorage.Builder builder = InMemoryFsEventStorage.newBuilder()
+				.name(options.discriminator())
+				.directory(directory)
+				.personalDataPlacement(options.placement());
+		if ( options.resultLimit() != null ) {
+			builder.resultLimit(options.resultLimit());
+		}
+		EventStorage storage = builder.build();
+		directories.put(storage, directory);
+		return storage;
 	}
 
 	@Override
@@ -83,7 +101,7 @@ public class InMemoryFsBackend implements EventStoreBackend {
 	public boolean supports ( Capability capability ) {
 		// one store per directory, so a table prefix has nothing to separate
 		return switch (capability) {
-			case IMPORT, RESULT_LIMIT, LEASE -> true;
+			case IMPORT, RESULT_LIMIT, LEASE, REOPEN -> true;
 			case TABLE_PREFIX, RAW_STORAGE_ACCESS -> false;
 		};
 	}

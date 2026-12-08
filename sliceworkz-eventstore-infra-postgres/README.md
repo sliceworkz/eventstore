@@ -108,6 +108,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON <prefix>bookmarks        TO <role>;
 GRANT SELECT, INSERT, UPDATE         ON <prefix>leases           TO <role>;
 GRANT SELECT, INSERT, UPDATE, DELETE ON <prefix>lease_contenders TO <role>;
 GRANT SELECT, INSERT, UPDATE         ON <prefix>shredding_keys   TO <role>;
+GRANT SELECT, INSERT, DELETE         ON <prefix>detached_values  TO <role>;
 GRANT USAGE                          ON SEQUENCE <prefix>events_event_position_seq TO <role>;
 ```
 
@@ -121,6 +122,11 @@ what leaves the erasure an audit trail — the events themselves record nothing 
 lets a key id keep resolving to "erased" rather than to "unknown" — and an unknown key id fails the
 read, since it means the events were sealed against another store. Granting `DELETE` here would let
 an erasure be made untraceable, and turn the deleted subject's events unreadable.
+
+The detached values table needs `DELETE`, and only for erasure: it holds the ciphertext of personal
+data kept beside its event (`PersonalDataPlacement.DETACHED`), and an erasure destroys the key first
+and then deletes the subject's values. It needs no `UPDATE`: a value is written once, with its event,
+and never changed. A role that must not read personal data at all needs no privilege on it.
 
 A role that must read the events but never the personal data in them is granted every column of the
 key table *except* `key_material`:
@@ -282,6 +288,35 @@ message.
 
 A database that has no order indexes at all, from before either existed, needs the same statements:
 the creates apply and the drops find nothing.
+
+### Migrating a database to keep personal data detached
+
+`ENSURE` creates `<prefix>detached_values` on every start, whatever the setting, so switching an
+existing store to `.personalDataPlacement(PersonalDataPlacement.DETACHED)` needs nothing else. A
+`VALIDATE` or `NONE` deployment needs the table before it switches — a detaching storage refuses to
+start without it, naming the table:
+
+```sql
+CREATE TABLE IF NOT EXISTS <prefix>detached_values (
+      ref TEXT PRIMARY KEY,
+      key_id TEXT NOT NULL,
+      subject_type TEXT NOT NULL,
+      subject_id TEXT NOT NULL,
+      subject_category TEXT NOT NULL,
+      iv TEXT NOT NULL,
+      ciphertext TEXT NOT NULL,
+      stored_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+CREATE INDEX IF NOT EXISTS <prefix>idx_detached_values_subject
+    ON <prefix>detached_values (subject_type, subject_id, subject_category);
+```
+
+No data migration: the events already written keep their values embedded and stay readable as they
+are; only new values are written beside their events. Switching back is as free — the storage reads
+the detached values it finds, and an erasure still deletes them. There is no foreign key to the events
+table, for the same reason as the key table's: the payload names its value by `ref`, and an erasure
+deletes values without touching an event.
 
 ### Migrating a database created before shredding existed
 
@@ -456,6 +491,8 @@ from ordinary ones any more — which is why it is worth catching on the first s
    - **Shredding keys.** Copy `<prefix>shredding_keys` alongside — shredded rows included, so erased
      values still read as erased. A key the target store never held fails the read rather than reading
      as erased, so a store whose keys were left behind cannot read any protected value at all.
+   - **Detached values** travel with the import itself: the source hands every value up embedded, and
+     the target writes it beside the event or inside it by its own setting. Nothing to copy by hand.
    - **Leases** are deliberately not migrated; they expire.
    - **Anything outside the store holding event references** — an SQL read model's own bookmark and
      freshness columns, say — holds the source's coordinates too. Rebuild such read models on the

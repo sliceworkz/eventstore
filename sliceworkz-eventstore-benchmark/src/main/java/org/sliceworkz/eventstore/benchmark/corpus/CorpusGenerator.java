@@ -170,7 +170,7 @@ public final class CorpusGenerator {
 	 * @param progress called with the running event count, for a long provisioning run
 	 */
 	public CorpusFacts generateInto ( EventStorage storage, LongConsumer progress ) {
-		if ( spec.payload() == PayloadProfile.SHREDDED ) {
+		if ( spec.payload().sealsPersonalData() ) {
 			throw new UnsupportedOperationException(
 					"a SHREDDED corpus cannot be bulk-imported: its sealed envelopes can only be produced by the store's own serializer. Use the EventStore overload of generateInto, which appends.");
 		}
@@ -380,7 +380,7 @@ public final class CorpusGenerator {
 	 */
 	private boolean isUnderTest ( WebshopContext context ) {
 		return context == WebshopContext.INVENTORY || context == WebshopContext.SALES
-				|| ( spec.payload() == PayloadProfile.SHREDDED && context == WebshopContext.CRM );
+				|| ( spec.payload().sealsPersonalData() && context == WebshopContext.CRM );
 	}
 
 	/** Noise contexts in a fixed order, so generation order -- and thus physical order -- is stable. */
@@ -520,7 +520,7 @@ public final class CorpusGenerator {
 	 * {@code SHREDDED} corpus -- which goes through appends -- holds the two that do.
 	 */
 	private Object crmPayload ( String customerId, SplittableRandom random ) {
-		if ( spec.payload() != PayloadProfile.SHREDDED ) {
+		if ( !spec.payload().sealsPersonalData() ) {
 			return random.nextBoolean()
 					? new CrmEvent.NewsletterSubscribed(customerId, "offers")
 					: new CrmEvent.NewsletterUnsubscribed(customerId, "offers", "too frequent");

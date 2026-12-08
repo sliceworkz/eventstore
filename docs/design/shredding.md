@@ -318,6 +318,75 @@ told; `ShreddingAudit` stays the account of erasures.
   is unchanged and by design, and it is why the rule that subject ids and tags must not themselves be
   personal data is load-bearing for the PII-less reader.
 
+**Where a sealed value's ciphertext is kept is a storage setting: embedded in the payload, or detached
+beside the event.** `PersonalDataPlacement` on every storage builder: `EMBEDDED`, the default, keeps the
+envelope `{alg, dek, sub, iv, ct}` inside the payload; `DETACHED` writes the payload with a reference in
+its place, `{alg, dek, sub, ref}`, and the ciphertext with its IV, key id and subject in a store beside
+the events (`<prefix>detached_values` on PostgreSQL, a map in memory, one file per value under
+`detached-values/` for the file-backed store). Detached is for a deployment that will not settle for
+"the data is unreadable" and wants it gone: an erasure destroys the keys **and deletes the values**. It
+is still encrypted, under the same key, so everything said above about keys, `Withheld`, audit and
+caching holds unchanged, and the copies of a value already in WAL, on a replica or in a backup are
+covered by the destroyed key exactly as before.
+
+- **The storage does it, at its boundary, and nothing above it knows.** A storage detaches on `append`
+  and `importEvents` and embeds again on every read (`query`, `getEventById`, a page), so an SPI payload
+  is always the embedded form and the stream, the serde, the codec, raw mode, the importer and the
+  framework above see what they always saw. `DetachedPayloads` (serialization-json) is the one place
+  that knows both forms, shared by every backend. The alternative — the serde writing references and
+  reading values through a second SPI — loses because every layer that handles payloads (raw streams,
+  imports, the importer's transform) would have to learn a second form, and a storage could no longer
+  be switched without them all agreeing.
+- **The setting decides writes only; a reader reads whatever it finds.** A storage switched from
+  embedded to detached keeps its embedded events readable and readable forever; one switched back
+  embeds again on write and still reads its detached values. There is nothing to migrate, and nothing
+  is rewritten: the stored event still never changes. A mixed store is the ordinary state of a store
+  that was switched.
+- **Written in the same transaction as the event, never afterwards.** On PostgreSQL the values are
+  inserted by a data-modifying CTE in the event's own statement, and only when the events were inserted
+  (`WHERE EXISTS (SELECT 1 FROM appended)`), so a conflicting append or a swallowed retry leaves no
+  value behind; an import inserts them after the events in its transaction. In memory they are stored
+  under the storage's lock before the events become visible. The file-backed store writes the value
+  files before the event files and, at start, deletes any value no stored event refers to — what a
+  process stopped between the two left behind. The alternative — a second transaction, or the value
+  table written by the serde — loses because an event without its value reads as an error, below.
+- **Keys and values in separate tables.** A detached value row holds no key material, and a key row no
+  ciphertext; a database dump of one table decrypts nothing, and the privileges can differ. The
+  alternative — the ciphertext in the key row, so erasing deletes one row — loses on that separation,
+  and on a key store that lives outside the database (a KMS, an HSM), where it is not possible at all.
+- **Erasure is two steps, keys first.** `erase`/`eraseCategory` destroy the keys through the codec, then
+  delete the values through `EventStorage.eraseDetachedValues(type, id, category)`, **by subject** —
+  every value of that subject (and category), whatever key it was sealed under, so keys rotated after
+  an earlier erasure and values whose key row is already gone are swept too. The two cannot share a
+  transaction, since the keys may not live in the database. Keys first, because what is left after a
+  failure between the two is ciphertext nobody can decrypt, which is the embedded design's whole
+  guarantee; the other order would leave a key whose values are gone. A repeated erasure finishes the
+  deletion of one that stopped after the keys. `ErasureReport.detachedValuesErased()` says how many
+  values went. A storage set to embed deletes the values a time it detached left behind as well, and
+  returns 0 when it never detached anything (on PostgreSQL, when the table does not exist).
+- **What a reference reads as, judged by its key.** A value present is opened as any embedded value is.
+  A value absent is `ShreddingCodec.openWithoutCiphertext`: `Shredded` when its key is erased (the
+  ordinary state after an erasure), `Withheld` when the reader may not resolve that key, and a
+  `ShreddingException` when the key is live — a value gone while its key still exists is data loss or
+  an incomplete import, and reporting it as erased would be the silent lie the rest of this design
+  refuses. A codec that cannot judge that throws by default.
+- **An import moves values as it moves envelopes, converting between the forms on the way.** The source
+  hands up embedded payloads; the target detaches or not by its own setting. A value whose key was
+  already erased stays a reference (there is nothing to move) and reads as shredded on the target only
+  when the keys moved across shredded — the import notes above hold unchanged. A value whose key is gone
+  but whose ciphertext still sits embedded in the source is detached on a detached target like any other.
+- **The race is accepted.** An append sealing a value for a subject in flight while that subject is
+  erased can land a value after the deletion; its key is new and live, so it is not erased data but new
+  data, erased by the next erasure of the subject. Nothing coordinates the two.
+- **What it costs** is a lookup per page on read — one `ref = ANY(?)` query on PostgreSQL, only for a
+  page holding references — and an insert per value on write, in the same round trip. The benchmark
+  pair `shredding-cost` / `shredding-cost-detached` measures it.
+- **Rejected alternatives.** A plaintext side table that is deleted instead of encrypted: erasure would
+  then not reach WAL, replicas or backups, which crypto-shredding does by construction. A column on the
+  event row, nulled by an `UPDATE`: the log stops being append-only, and the dead tuples remain until
+  VACUUM. A separate `Deletable` type beside `Shreddable`: two ways to declare personal data for one
+  concern, where placement is a property of the storage and not of the event.
+
 **A component that was a plain field when its events were written cannot be read as a `Shreddable`.**
 The stored value is bare, so nothing can say whose data it is, and the read fails with a message saying
 to migrate the events via `EventStoreImporter.transform` or to read the old shape through a

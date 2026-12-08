@@ -36,6 +36,7 @@ import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore;
 import org.sliceworkz.eventstore.spi.EventStorage;
+import org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement;
 import org.sliceworkz.eventstore.spi.EventStorageException;
 
 import com.zaxxer.hikari.HikariDataSource;
@@ -336,6 +337,7 @@ public interface PostgresEventStorage extends EventStorage {
 		private Duration notificationStartupTimeout = DEFAULT_NOTIFICATION_STARTUP_TIMEOUT;
 		private Duration lockTimeout = DEFAULT_LOCK_TIMEOUT;
 		private Duration notificationProbeInterval = DEFAULT_NOTIFICATION_PROBE_INTERVAL;
+		private PersonalDataPlacement personalDataPlacement = PersonalDataPlacement.EMBEDDED;
 		private Limit limit = Limit.none();
 		private EventStoreObserver observer = EventStoreObserver.NOOP;
 		private MetricsTrackerFactory poolMetrics;
@@ -642,6 +644,37 @@ public interface PostgresEventStorage extends EventStorage {
 		}
 
 		/**
+		 * Where the ciphertext of a protected value appended or imported from now on is written: in the
+		 * event's payload ({@link PersonalDataPlacement#EMBEDDED}, the default), or beside the event in
+		 * {@code <prefix>detached_values}, inserted by the same statement as the event
+		 * ({@link PersonalDataPlacement#DETACHED}). An erasure deletes a detached value after destroying
+		 * its key, so its ciphertext is gone from the database too, not only unreadable; a read of a page
+		 * holding detached values costs one lookup on that table.
+		 * <p>
+		 * The storage reads both forms whatever it is set to, so switching needs no migration and a store
+		 * holding both is normal. {@code ENSURE} creates the table whatever the setting; a
+		 * {@code VALIDATE} or {@code NONE} deployment set to detach needs it created first, and starting
+		 * without it fails naming it.
+		 * <pre>{@code
+		 * EventStorage storage = PostgresEventStorage.newBuilder()
+		 *     .shredding()
+		 *     .personalDataPlacement(PersonalDataPlacement.DETACHED)
+		 *     .build();
+		 * }</pre>
+		 *
+		 * @param placement where new values are written
+		 * @return this Builder for method chaining
+		 * @throws IllegalArgumentException if placement is null
+		 */
+		public Builder personalDataPlacement ( PersonalDataPlacement placement ) {
+			if ( placement == null ) {
+				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for PersonalDataPlacement.EMBEDDED");
+			}
+			this.personalDataPlacement = placement;
+			return this;
+		}
+
+		/**
 		 * Sets the database initialization mode to {@link DatabaseInitMode#VALIDATE}.
 		 * <p>
 		 * Validates that all required database objects exist and are correctly defined.
@@ -912,7 +945,7 @@ public interface PostgresEventStorage extends EventStorage {
 					: new PostgresLegacyEventStorageImpl(name, dataSource, monitoringDataSource, limit, prefix, createdDataSources, observer, codec);
 
 
-				result.lockTimeout(lockTimeout).notificationProbeInterval(notificationProbeInterval);
+				result.lockTimeout(lockTimeout).notificationProbeInterval(notificationProbeInterval).personalDataPlacement(personalDataPlacement);
 
 				// the setter folds the deprecated spelling into RECREATE, so this is every mode there is
 				switch ( databaseInitMode ) {

@@ -37,6 +37,10 @@ import java.time.Duration;
  * @param resultLimit the storage-wide absolute result limit, or {@code null} for none
  * @param schemaMode what the store is allowed to do to the schema when it opens
  * @param notificationStartupTimeout how long {@code build()} waits for LISTEN/NOTIFY to register
+ * @param detachPersonalData whether the storage keeps the ciphertext of a sealed value beside its event
+ *        ({@code PersonalDataPlacement.DETACHED}) rather than inside its payload. Set from the corpus by
+ *        the provisioner: a corpus says where its personal data was written, and a store reading it
+ *        must write any new value the same way
  */
 public record TargetSpec (
 		Backend backend,
@@ -45,7 +49,8 @@ public record TargetSpec (
 		boolean shredding,
 		Integer resultLimit,
 		SchemaMode schemaMode,
-		Duration notificationStartupTimeout ) {
+		Duration notificationStartupTimeout,
+		boolean detachPersonalData ) {
 
 	/** Which storage implementation is under measurement. */
 	public enum Backend {
@@ -96,6 +101,12 @@ public record TargetSpec (
 	/** The default LISTEN/NOTIFY startup deadline: generous, because a cold pool is not a failure. */
 	public static final Duration DEFAULT_NOTIFICATION_STARTUP_TIMEOUT = Duration.ofSeconds(30);
 
+	/** A target whose storage embeds personal data in the payload, as every storage did before placement. */
+	public TargetSpec ( Backend backend, PostgresServer server, String image, boolean shredding, Integer resultLimit,
+			SchemaMode schemaMode, Duration notificationStartupTimeout ) {
+		this(backend, server, image, shredding, resultLimit, schemaMode, notificationStartupTimeout, false);
+	}
+
 	public TargetSpec {
 		if ( backend == null ) {
 			throw new IllegalArgumentException("a target needs a backend");
@@ -144,6 +155,9 @@ public record TargetSpec (
 		});
 		if ( shredding ) {
 			description.append("/shredding");
+		}
+		if ( detachPersonalData ) {
+			description.append("/detached");
 		}
 		if ( resultLimit != null ) {
 			description.append("/limit=").append(resultLimit);

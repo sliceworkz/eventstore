@@ -111,6 +111,32 @@ public interface ShreddingCodec extends AutoCloseable {
 	Unsealed open ( Sealed sealed );
 
 	/**
+	 * Judges a value stored {@linkplain org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED
+	 * detached} whose ciphertext the storage no longer holds.
+	 * <p>
+	 * A detached value's ciphertext lives beside the event, and erasure deletes it after destroying the
+	 * key. What is left in the event is the envelope's label — algorithm, key, subject — and this method
+	 * says what that label means for this reader, using the key alone: erased when the key is destroyed,
+	 * withheld when this reader may not have it. A key that still exists, with no ciphertext beside the
+	 * event, is not an erasure: the storage is not the one the value was written to, or a copy left the
+	 * values behind, and that throws, as a key the key store never held does in {@link #open}.
+	 * <p>
+	 * The default throws, so a codec written before detached values existed reports such a value as a
+	 * failure rather than as erased.
+	 *
+	 * @param alg     the algorithm the value was sealed with
+	 * @param key     the key the value was sealed under
+	 * @param subject whose data it was
+	 * @return {@link Unsealed.Erased} or {@link Unsealed.Withheld}; never {@link Unsealed.Plaintext}
+	 * @throws ShreddingException if the key still exists, cannot be resolved, or was never held
+	 */
+	default Unsealed openWithoutCiphertext ( String alg, KeyId key, DataSubject subject ) {
+		throw new ShreddingException(
+				"%s cannot judge a detached value of subject %s under key %s whose ciphertext the storage no longer holds: it does not implement ShreddingCodec.openWithoutCiphertext"
+						.formatted(getClass().getName(), subject, key));
+	}
+
+	/**
 	 * This codec, unsealing and sealing only the given {@link DataSubject#category() categories}.
 	 * <p>
 	 * A value in any other category reads as {@link Shreddable.Withheld}, decided on the category the

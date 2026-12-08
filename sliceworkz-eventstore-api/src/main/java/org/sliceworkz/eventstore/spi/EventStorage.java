@@ -477,6 +477,81 @@ public interface EventStorage extends AutoCloseable {
 	}
 
 	/**
+	 * Where this storage writes the ciphertext of a {@link org.sliceworkz.eventstore.shredding.Shreddable}
+	 * value appended to it: in the event's payload, or beside the event.
+	 * <p>
+	 * Only appends and imports follow it. A storage reads both forms whatever it is set to, so switching a
+	 * storage from one to the other needs no migration and a storage holding both is normal; see
+	 * {@link PersonalDataPlacement}. The default answers {@link PersonalDataPlacement#EMBEDDED}: a storage
+	 * written before detached values existed keeps every value in its payload, as it always has.
+	 *
+	 * @return where new values are written
+	 */
+	default PersonalDataPlacement personalDataPlacement ( ) {
+		return PersonalDataPlacement.EMBEDDED;
+	}
+
+	/**
+	 * Deletes the ciphertext this storage holds beside its events for one subject, in one category or in
+	 * every category: the second step of an erasure, after the
+	 * {@link org.sliceworkz.eventstore.EventStore#erase(String, String, org.sliceworkz.eventstore.shredding.ErasureReason)
+	 * keys were destroyed}.
+	 * <p>
+	 * Values are found by the subject they were sealed for, never by key: a repeated erasure, after one
+	 * that destroyed the keys and stopped before this step, finds the values whatever the key store
+	 * reports the second time, and so does one whose key store cannot list what it destroyed. Deleting
+	 * is idempotent; a subject with nothing detached deletes nothing. Called whatever
+	 * {@link #personalDataPlacement()} is, since a storage set to embed may hold values detached before
+	 * it was.
+	 * <p>
+	 * The event payloads are never touched: an event whose detached value is deleted keeps its envelope's
+	 * label (algorithm, key, subject), and the reader judges it by its key, which is gone.
+	 * <p>
+	 * The default deletes nothing, which is right for a storage that never detaches.
+	 *
+	 * @param subjectType the subject's type
+	 * @param subjectId   the subject's identifier within that type
+	 * @param category    the category to delete, or {@code null} for every category of the subject
+	 * @return how many values were deleted
+	 * @throws EventStorageException if the values cannot be deleted
+	 */
+	default long eraseDetachedValues ( String subjectType, String subjectId, String category ) {
+		return 0;
+	}
+
+	/**
+	 * Where a storage writes the ciphertext of a protected value.
+	 * <p>
+	 * Either way the value is encrypted under its subject's key, and either way destroying the key makes
+	 * it unreadable everywhere a copy of it went: WAL, replicas, backups, exports. What differs is what an
+	 * erasure leaves in the live storage.
+	 * <ul>
+	 *   <li>{@link #EMBEDDED}: the envelope, ciphertext included, is part of the event's payload, and the
+	 *       payload is never rewritten, so the ciphertext stays, unreadable. Nothing beyond the event is
+	 *       read.</li>
+	 *   <li>{@link #DETACHED}: the payload holds the envelope's label and a reference, and the ciphertext
+	 *       is written beside the event, in the same transaction as the event. An erasure deletes it after
+	 *       destroying the key, so it is gone from the storage too. A read of an event holding such a value
+	 *       costs one lookup per page of events.</li>
+	 * </ul>
+	 * A storage hands its events up in the embedded form whichever way they were written:
+	 * {@link #query}, {@link #getEventById} and {@link #append} answer a payload with the ciphertext put
+	 * back in its envelope, and {@link #append} and {@link #importEvents} take one. So the setting is the
+	 * storage's alone, and copying events between two storages set differently converts them without a
+	 * key: the ciphertext moves, nothing is decrypted. A detached value whose ciphertext was deleted is
+	 * handed up as its label and reference only, and stored that way by any storage it is copied to.
+	 */
+	enum PersonalDataPlacement {
+
+		/** The ciphertext is written into the event's payload. */
+		EMBEDDED,
+
+		/** The ciphertext is written beside the event, and deleted when its subject is erased. */
+		DETACHED
+
+	}
+
+	/**
 	 * The observer this storage reports to, and that a store built on it reports to unless it is given
 	 * one of its own.
 	 * <p>

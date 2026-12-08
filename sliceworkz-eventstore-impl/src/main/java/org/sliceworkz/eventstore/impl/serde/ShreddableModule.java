@@ -58,6 +58,14 @@ import tools.jackson.databind.module.SimpleModule;
  * role — yields {@link Shreddable.Withheld}. Neither is an error: the read completes and the projection
  * decides how to render the gap.
  * <p>
+ * A value written to a storage that holds ciphertext beside its events
+ * ({@link org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED}) is always written
+ * here in the form above; the storage takes the ciphertext out, and hands every value it still holds back
+ * in this form. An envelope that arrives with a {@code ref} and no {@code ct} is one whose ciphertext is
+ * no longer held, and is judged by its key through {@link ShreddingCodec#openWithoutCiphertext}: shredded
+ * when the key is gone, withheld when this reader may not have it, a {@link ShreddingException} when the
+ * key still exists.
+ * <p>
  * Because this is an ordinary Jackson serializer keyed on the {@code Shreddable} type, it applies
  * wherever one appears — a top-level record component, several levels down a nested record, inside a
  * {@code List}, as a {@code Map} value. That is the whole reason the wrapper replaced the annotation
@@ -87,6 +95,9 @@ public final class ShreddableModule extends SimpleModule {
 	private static final String FIELD_SUBJECT_CATEGORY = "category";
 	private static final String FIELD_IV = "iv";
 	private static final String FIELD_CIPHERTEXT = "ct";
+	// the reference a detached value leaves in its envelope, in place of iv and ct; see
+	// EventStorage.PersonalDataPlacement.DETACHED
+	private static final String FIELD_REF = "ref";
 
 	/**
 	 * The keys sealed under during the serialization currently running on this thread.
@@ -263,6 +274,22 @@ public final class ShreddableModule extends SimpleModule {
 		@Override
 		public Shreddable<?> deserialize ( JsonParser parser, DeserializationContext context ) {
 			JsonNode node = context.readTree(parser);
+
+			if ( node.isObject() && node.has(FIELD_ALGORITHM) && node.has(FIELD_REF) && !node.has(FIELD_CIPHERTEXT) ) {
+				// A value stored detached whose ciphertext the storage no longer holds -- a storage hands up
+				// every value it still holds embedded, so a reference reaching here names one that was
+				// erased, or one a copy left behind. Only the key can say which.
+				String alg = node.get(FIELD_ALGORITHM).asString();
+				KeyId key = KeyId.of(node.get(FIELD_KEY).asString());
+				DataSubject subject = subjectOf(node.get(FIELD_SUBJECT));
+				return switch ( codec.openWithoutCiphertext(alg, key, subject) ) {
+					case Unsealed.Erased erased -> new Shreddable.Shredded<>(subject, key);
+					case Unsealed.Withheld withheld -> new Shreddable.Withheld<>(subject, key);
+					case Unsealed.Plaintext plaintext -> throw new ShreddingException(
+							"%s answered plaintext for a detached value of subject %s under key %s whose ciphertext is gone; there is nothing to decrypt"
+									.formatted(codec.getClass().getName(), subject, key));
+				};
+			}
 
 			if ( !node.isObject() || !node.has(FIELD_ALGORITHM) || !node.has(FIELD_CIPHERTEXT) ) {
 				// Not a sealed envelope. The realistic cause is a record component that was a plain field

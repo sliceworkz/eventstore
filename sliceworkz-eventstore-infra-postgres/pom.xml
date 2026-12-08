@@ -71,6 +71,10 @@
 		
 		<dependency>
 			<groupId>org.sliceworkz</groupId>
+			<artifactId>sliceworkz-eventstore-serialization-json</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.sliceworkz</groupId>
 			<artifactId>sliceworkz-eventstore-impl</artifactId>
 			<scope>runtime</scope>
 		</dependency>

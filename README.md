@@ -284,6 +284,12 @@ the keys; the stored events never change, and reads afterwards see the value as 
 reports what was erased without ever exposing key material. Read models keep their own copies, so rebuild
 them or keep personal data out of them.
 
+Where the ciphertext is kept is a setting of the storage. By default it sits inside the event's payload;
+with `.personalDataPlacement(PersonalDataPlacement.DETACHED)` on a storage builder it is kept beside the
+event, still encrypted, and an erasure deletes it after destroying the key — for a deployment that wants
+the data gone, not only unreadable. The setting decides how new values are written: a storage reads either
+form whatever it is set to, so a store can be switched at any time, and an import converts between the two.
+
 ## Moving and archiving events
 
 ```java

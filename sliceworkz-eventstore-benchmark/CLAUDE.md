@@ -612,3 +612,28 @@ the repository root. Two things about measuring it that apply to any profile:
 - **Probe more executions than the driver's `prepareThreshold`.** pgjdbc sends a statement differently
   once it is server-prepared, so a probe of a statement's first few executions can show a round-trip
   saving that the steady state does not have.
+
+### What keeping personal data detached costs
+
+`shredding-cost` and `shredding-cost-detached` are one corpus spec but for the payload profile
+(`SHREDDED` against `SHREDDED_DETACHED`, which writes through a storage set to
+`ShreddableValuePlacement.DETACHED`, so the corpus is its own). Testcontainers PG18 and the in-memory
+store, one thread, a first run — direction and magnitude, not published:
+
+| workload | inmem | postgres:18 |
+|---|---|---|
+| `query-crm-shredded` (500 events, two sealed values each) | 0.335 → 0.203 ops/ms | 0.189 → 0.114 ops/ms |
+| `query-crm-raw` | 2.752 → 0.463 | 0.381 → 0.177 |
+| `append-crm-shredded` | 26.8 → 25.8 (inside the error bars) | 1.22 → 0.97 (16% error on the embedded side) |
+| `append-crm-new-subject` | 25.9 → 26.0 | 1.05 → 1.02 |
+| `append-none` (control) | 33.8 → 35.5 | 2.14 → 2.41 |
+
+- **The cost is on the read, and it is mostly the payload rewrite.** ≈ 3.5 ms per 500-event page on
+  PostgreSQL (≈ 7 µs per event) and ≈ 1.8 ms in memory, where there is no lookup at all: each payload
+  holding a reference is parsed and written back to embed the value, and the serde parses it again.
+  The raw rows show it plainest, since a raw read does nothing else per event. The PostgreSQL lookup is
+  one `ref = ANY(?)` query per page.
+- **Writes do not move** beyond their error bars: the values ride in the event's own statement.
+- `compare` reports only the four read rows as outside both error bars. The reasoning, and the
+  rejected alternative of an SPI carrying parsed payloads, is in `docs/design/shredding.md`.
+

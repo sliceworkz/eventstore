@@ -226,6 +226,32 @@ public class AesGcmShreddingCodec implements ShreddingCodec {
 		};
 	}
 
+	/**
+	 * Judges a detached value whose ciphertext is gone by its key alone: erased when the key store says
+	 * the key is destroyed, withheld when it refuses it to this reader. A key it resolves means the
+	 * ciphertext should still be there, so its absence throws rather than reading as an erasure.
+	 */
+	@Override
+	public Unsealed openWithoutCiphertext ( String alg, KeyId key, DataSubject subject ) {
+		if ( key == null ) {
+			throw new IllegalArgumentException("key cannot be null");
+		}
+		if ( subject == null ) {
+			throw new IllegalArgumentException("subject cannot be null");
+		}
+		if ( !ALGORITHM.equals(alg) ) {
+			throw new ShreddingException(
+					"cannot judge a value written with algorithm '%s': this codec implements '%s' only".formatted(alg, ALGORITHM));
+		}
+		return switch ( keyStore.resolveKey(key) ) {
+			case KeyResolution.Erased erased -> Unsealed.Erased.INSTANCE;
+			case KeyResolution.Withheld withheld -> new Unsealed.Withheld(withheld.reason());
+			case KeyResolution.Resolved resolved -> throw new ShreddingException(
+					"the ciphertext of a detached value of subject %s under key %s is missing while its key still exists: the value was not erased, so this storage is not the one it was written to, or a copy of the events left their detached values behind"
+							.formatted(subject, key));
+		};
+	}
+
 	private static String decrypt ( Sealed sealed, SecretKey key ) {
 		try {
 			byte[] iv = decode(sealed.iv(), "iv", sealed);

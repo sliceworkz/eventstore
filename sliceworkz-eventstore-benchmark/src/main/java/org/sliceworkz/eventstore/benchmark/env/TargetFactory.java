@@ -29,6 +29,7 @@ import org.sliceworkz.eventstore.infra.postgres.DatabaseInitMode;
 import org.sliceworkz.eventstore.infra.postgres.PostgresEventStorage;
 import org.sliceworkz.eventstore.infra.postgres.shredding.PostgresShreddingKeyStore;
 import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.spi.EventStorage;
 import org.sliceworkz.eventstore.testing.backend.PostgresContainer;
 
@@ -91,6 +92,8 @@ public final class TargetFactory {
 			builder.resultLimit(spec.resultLimit());
 		}
 
+		builder.shreddableValuePlacement(placementFor(spec));
+
 		EventStorage storage = builder.build();
 		EventStore.Builder storeBuilder = EventStore.on(storage);
 		if ( spec.shredding() ) {
@@ -145,6 +148,7 @@ public final class TargetFactory {
 			if ( spec.resultLimit() != null ) {
 				builder.resultLimit(spec.resultLimit());
 			}
+			builder.shreddableValuePlacement(placementFor(spec));
 
 			EventStorage storage = builder.build();
 
@@ -175,6 +179,10 @@ public final class TargetFactory {
 				attachTo.addSuppressed(suppressed);
 			}
 		}
+	}
+
+	private static ShreddableValuePlacement placementFor ( TargetSpec spec ) {
+		return spec.detachPersonalData() ? ShreddableValuePlacement.DETACHED : ShreddableValuePlacement.EMBEDDED;
 	}
 
 	private static DatabaseInitMode initModeFor ( SchemaMode schemaMode ) {

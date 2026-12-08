@@ -1,0 +1,43 @@
+name: shredding-cost-detached
+description: >
+  shredding-cost, written to a storage that keeps personal data detached: the ciphertext of every
+  sealed value in a table beside its event (ShreddableValuePlacement.DETACHED), the payload holding a
+  reference in its place. The same corpus spec but for that, the same workloads, the same targets --
+  so the pair of runs measures what the placement costs and nothing else.
+
+  On the read side query-crm-shredded and query-crm-raw both pay for the values being read back from
+  beside the events: one lookup per page on PostgreSQL, a map lookup per value in memory. Raw mode
+  hands the value up embedded, so it pays it too; the gap between the two is still the unseal.
+
+  On the write side append-crm-shredded and append-crm-new-subject write each value's row in the same
+  statement as the event, a data-modifying CTE on PostgreSQL. Compare each with its shredding-cost
+  counterpart; append-none takes no detour and is the control that the two runs are comparable.
+
+corpus:
+  volume: 20000
+  streamDesign: TAGGED
+  composition: CLEAN
+  payload: SHREDDED_DETACHED
+  entityCount: 500
+  seed: 20260823
+
+targets:
+  - backend: INMEM
+    shredding: true
+  - backend: POSTGRES
+    server: TESTCONTAINERS
+    image: "postgres:18"
+    shredding: true
+
+jmh:
+  workloads:
+    - query-crm-shredded
+    - query-crm-raw
+    - append-crm-shredded
+    - append-crm-new-subject
+    - append-none
+  threads: [ 1 ]
+  forks: 4
+  warmupIterations: 3
+  measurementIterations: 5
+  iterationSeconds: 1

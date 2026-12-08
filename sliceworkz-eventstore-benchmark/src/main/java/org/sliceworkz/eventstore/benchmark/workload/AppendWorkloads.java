@@ -117,7 +117,7 @@ public final class AppendWorkloads {
 
 			@Override
 			public WorkloadRequirement requirement ( ) {
-				return new WorkloadRequirement(true, java.util.Set.of(PayloadProfile.SHREDDED), false, 0);
+				return new WorkloadRequirement(true, java.util.Set.of(PayloadProfile.SHREDDED, PayloadProfile.SHREDDED_DETACHED), false, 0);
 			}
 
 			@Override

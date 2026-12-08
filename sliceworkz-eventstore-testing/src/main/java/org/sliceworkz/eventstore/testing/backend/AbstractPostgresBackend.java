@@ -24,6 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import javax.sql.DataSource;
 
+import org.sliceworkz.eventstore.infra.postgres.DatabaseInitMode;
 import org.sliceworkz.eventstore.infra.postgres.PostgresEventStorage;
 import org.sliceworkz.eventstore.infra.postgres.shredding.PostgresShreddingKeyStore;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore;
@@ -84,12 +85,30 @@ public abstract class AbstractPostgresBackend implements EventStoreBackend {
 
 	@Override
 	public EventStorage createEventStorage ( StorageOptions options ) {
+		// drops and recreates this prefix's tables: what makes each test start empty
+		return open(options, true);
+	}
+
+	/**
+	 * Closes the storage and opens another on the same prefix, ensuring rather than recreating the
+	 * tables, so the events, the values beside them and the keys stay.
+	 */
+	@Override
+	public EventStorage reopenEventStorage ( EventStorage storage, StorageOptions options ) {
+		// opened before the old one is closed, so the pool is never left without a live storage
+		EventStorage reopened = open(options, false);
+		storage.close();
+		liveStorages.remove(storage);
+		return reopened;
+	}
+
+	private EventStorage open ( StorageOptions options, boolean recreate ) {
 		PostgresEventStorage.Builder builder = PostgresEventStorage.newBuilder()
 				.name(options.discriminator())
 				.prefix(prefix(options))
 				.dataSource(PostgresContainer.dataSource(image))
-				// drops and recreates this prefix's tables: what makes each test start empty
-				.recreateDatabase()
+				.shreddableValuePlacement(options.placement())
+				.databaseInitMode(recreate ? DatabaseInitMode.RECREATE : DatabaseInitMode.ENSURE)
 				// build() already fails if LISTEN/NOTIFY is not established; the longer deadline is for a
 				// container that has just been started and a pool that is rebuilt per test, so a slow
 				// first connection shows up as a slow test rather than a failed one

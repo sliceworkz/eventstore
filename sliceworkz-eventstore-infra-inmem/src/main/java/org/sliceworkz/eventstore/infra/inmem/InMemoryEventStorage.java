@@ -19,6 +19,7 @@ package org.sliceworkz.eventstore.infra.inmem;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.sliceworkz.eventstore.EventStore;
 import org.sliceworkz.eventstore.events.Bookmark;
@@ -28,6 +29,7 @@ import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore;
 import org.sliceworkz.eventstore.spi.EventStorage;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.spi.EventStorage.StoredEvent;
 
 /**
@@ -151,6 +153,9 @@ public interface InMemoryEventStorage {
 		private String name = "inmem-%s".formatted(System.identityHashCode(this)); // default unique name in case different objects are used
 		private List<StoredEvent> initialEvents = List.of();
 		private Map<String, Bookmark> initialBookmarks = Map.of();
+		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
+		private DetachedValueStore detachedValueStore;
+		private Consumer<List<StoredEvent>> storedEvents;
 
 		
 		private Builder ( ) {
@@ -278,6 +283,54 @@ public interface InMemoryEventStorage {
 		}
 
 		/**
+		 * Where the ciphertext of a protected value appended or imported from now on is written: in the
+		 * event's payload ({@link ShreddableValuePlacement#EMBEDDED}, the default), or beside the event
+		 * ({@link ShreddableValuePlacement#DETACHED}), where an erasure deletes it.
+		 * <p>
+		 * The storage reads both forms whatever it is set to, as the PostgreSQL storage does, so the
+		 * setting can change between two runs of a storage that keeps its events (the file-backed one)
+		 * with nothing to migrate.
+		 *
+		 * @param placement where new values are written
+		 * @return this Builder instance for method chaining
+		 * @throws IllegalArgumentException if placement is null
+		 */
+		public Builder shreddableValuePlacement ( ShreddableValuePlacement placement ) {
+			if ( placement == null ) {
+				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.EMBEDDED");
+			}
+			this.shreddableValuePlacement = placement;
+			return this;
+		}
+
+		/**
+		 * Where the values held beside the events are kept, in place of a map in memory. For a storage
+		 * that persists what it holds, such as the file-backed one; its values are loaded into it
+		 * before the storage is built.
+		 *
+		 * @param detachedValueStore the store, called under the storage's monitor
+		 * @return this Builder instance for method chaining
+		 */
+		public Builder detachedValueStore ( DetachedValueStore detachedValueStore ) {
+			this.detachedValueStore = detachedValueStore;
+			return this;
+		}
+
+		/**
+		 * Is told of the events of every append and import as they are stored -- a detached value's
+		 * envelope holding its reference, not its ciphertext -- under the storage's monitor, once their
+		 * values have been {@linkplain DetachedValueStore#store stored} and before anyone is notified.
+		 * For a storage that persists what it holds, such as the file-backed one.
+		 *
+		 * @param storedEvents told of each batch stored
+		 * @return this Builder instance for method chaining
+		 */
+		public Builder onEventsStored ( Consumer<List<StoredEvent>> storedEvents ) {
+			this.storedEvents = storedEvents;
+			return this;
+		}
+
+		/**
 		 * Configures initial bookmarks to preload into the in-memory event storage at construction time.
 		 * <p>
 		 * This is useful for restoring previously persisted bookmarks, for example when wrapping the
@@ -319,7 +372,10 @@ public interface InMemoryEventStorage {
 		 * @see EventStorage
 		 */
 		public EventStorage build ( ) {
-			return new InMemoryEventStorageImpl(name, limit, initialEvents, initialBookmarks, shreddingCodec, observer);
+			return new InMemoryEventStorageImpl(name, limit, initialEvents, initialBookmarks, shreddingCodec, observer,
+					shreddableValuePlacement,
+					detachedValueStore == null ? DetachedValueStore.inMemory() : detachedValueStore,
+					storedEvents == null ? events -> { } : storedEvents);
 		}
 
 		/**

@@ -41,11 +41,15 @@ import java.util.List;
  * @param reason      the recorded authority for the erasure
  * @param categories  one report per category that held live keys, each naming the keys it destroyed; empty
  *                    if the subject held none
+ * @param detachedValuesErased how many detached values the storage deleted after the keys, across every
+ *                    category; zero on a storage that holds none. Counted for the whole subject, since
+ *                    they are deleted by subject: a category whose keys were destroyed by an earlier,
+ *                    interrupted erasure has no report here and can still have values deleted
  *
  * @see org.sliceworkz.eventstore.EventStore#erase(String, String, ErasureReason)
  * @see ErasureReport
  */
-public record SubjectErasureReport ( String subjectType, String subjectId, ErasureReason reason, List<ErasureReport> categories ) {
+public record SubjectErasureReport ( String subjectType, String subjectId, ErasureReason reason, List<ErasureReport> categories, long detachedValuesErased ) {
 
 	/**
 	 * Defensively copies the category reports, and checks that each of them is about this subject.
@@ -66,6 +70,9 @@ public record SubjectErasureReport ( String subjectType, String subjectId, Erasu
 		if ( categories == null ) {
 			throw new IllegalArgumentException("SubjectErasureReport categories must not be null; use an empty list when nothing was erased");
 		}
+		if ( detachedValuesErased < 0 ) {
+			throw new IllegalArgumentException("SubjectErasureReport detachedValuesErased must not be negative");
+		}
 		categories = List.copyOf(categories);
 		List<String> seen = new ArrayList<>();
 		for ( ErasureReport category : categories ) {
@@ -80,6 +87,27 @@ public record SubjectErasureReport ( String subjectType, String subjectId, Erasu
 			}
 			seen.add(subject.category());
 		}
+	}
+
+	/**
+	 * A report of keys destroyed, with no detached values deleted: what a key store or codec answers,
+	 * before the storage has deleted anything.
+	 *
+	 * @param subjectType what kind of subject was erased
+	 * @param subjectId   the pseudonymous identifier of the subject within that type
+	 * @param reason      the recorded authority for the erasure
+	 * @param categories  one report per category that held live keys
+	 */
+	public SubjectErasureReport ( String subjectType, String subjectId, ErasureReason reason, List<ErasureReport> categories ) {
+		this(subjectType, subjectId, reason, categories, 0);
+	}
+
+	/**
+	 * @param detachedValuesErased how many detached values the storage deleted after the keys
+	 * @return this report, carrying that count
+	 */
+	public SubjectErasureReport withDetachedValuesErased ( long detachedValuesErased ) {
+		return new SubjectErasureReport(subjectType, subjectId, reason, categories, detachedValuesErased);
 	}
 
 	/**
@@ -116,16 +144,20 @@ public record SubjectErasureReport ( String subjectType, String subjectId, Erasu
 	}
 
 	/**
-	 * @return true if the subject held no live keys under any category, so nothing was erased
+	 * @return true if the subject held no live keys under any category and the storage deleted no
+	 *         detached values, so nothing was erased
 	 */
 	public boolean isNoop ( ) {
-		return keysShredded() == 0;
+		return keysShredded() == 0 && detachedValuesErased == 0;
 	}
 
 	@Override
 	public String toString ( ) {
-		return "erased %s/%s across %s: %d key(s) shredded (%s)"
-				.formatted(subjectType, subjectId, categoriesErased(), keysShredded(), reason);
+		return detachedValuesErased == 0
+				? "erased %s/%s across %s: %d key(s) shredded (%s)"
+						.formatted(subjectType, subjectId, categoriesErased(), keysShredded(), reason)
+				: "erased %s/%s across %s: %d key(s) shredded, %d detached value(s) deleted (%s)"
+						.formatted(subjectType, subjectId, categoriesErased(), keysShredded(), detachedValuesErased, reason);
 	}
 
 }

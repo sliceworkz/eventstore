@@ -132,6 +132,15 @@ public final class CategoryRestrictedShreddingCodec implements ShreddingCodec {
 	}
 
 	@Override
+	public Unsealed openWithoutCiphertext ( String alg, KeyId key, DataSubject subject ) {
+		if ( !permits(subject) ) {
+			return new Unsealed.Withheld(
+					"category '%s' is outside this codec's %s".formatted(subject == null ? null : subject.category(), sortedCategories()));
+		}
+		return delegate.openWithoutCiphertext(alg, key, subject);
+	}
+
+	@Override
 	public ErasureReport shred ( DataSubject subject, ErasureReason reason ) {
 		return delegate.shred(subject, reason);
 	}

@@ -58,6 +58,11 @@ final class WithholdingShreddingCodec implements ShreddingCodec {
 	}
 
 	@Override
+	public Unsealed openWithoutCiphertext ( String alg, KeyId key, DataSubject subject ) {
+		return new Unsealed.Withheld(REASON);
+	}
+
+	@Override
 	public ErasureReport shred ( DataSubject subject, ErasureReason reason ) {
 		throw new UnsupportedOperationException(
 				"this store's codec holds no keys (ShreddingCodec.withholdingAll()), so it cannot erase subject %s; erase through a store whose codec holds the keys"

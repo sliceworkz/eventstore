@@ -79,7 +79,7 @@ the rejected uniform-`NOT EXISTS` alternative keeps its committed baselines unde
 | `write-contention-spread` / `-one-stream` / `-one-boundary` | where throughput saturates, and how much is the advisory lock versus conflict-retry | ~20 min each |
 | `read-shapes` ⇄ `crowded-store` ⇄ `crowded-database` | what a store holding other domains costs, and separately what sharing a database costs | ~20 min each |
 | `stream-design-tagged` ⇄ `stream-design-per-entity` | which stream design to pick | ~40 min each |
-| `shredding-cost` | what crypto-shredding costs per event and per new data subject | ~8 min |
+| `shredding-cost` ⇄ `shredding-cost-detached` | what crypto-shredding costs per event and per new data subject, and what keeping the ciphertext beside the event instead of inside it adds | ~8 min each |
 | `upcasting-cost` ⇄ `read-shapes` | what reading history through upcasters costs | ~10 min |
 | `item-bounds` ⇄ `read-shapes` | what a read whose filter items carry different bounds costs, against the same reads unbounded | ~8 min |
 | `replay-throughput` | what a read-model rebuild costs | ~10 min |

@@ -331,21 +331,28 @@ public class EventStoreImpl implements EventStore {
 					"event store on storage '%s' has no ShreddingCodec configured, so it holds no keys to destroy; configure shredding on the storage builder or via EventStore.on(storage).shredding(codec)"
 							.formatted(eventStorage.name()));
 		}
-		// Deliberately allowed on a closed store: erasure touches the key store, not the events, and
-		// refusing to honour an erasure request because a store handle was closed would be a poor reason
-		// to leave personal data readable.
+		// Deliberately allowed on a closed store: erasure touches the key store and the values a storage
+		// holds beside its events, never the events, and refusing to honour an erasure request because a
+		// store handle was closed would be a poor reason to leave personal data readable. A closed
+		// *storage* holding detached values refuses the second step, after the keys are gone; repeating
+		// the erasure on an open one finishes it.
 		ErasureReport report = observed(
 				new Observation.Erase(eventStorage.name(), subject.type(), subject.id(), Optional.of(subject.category()), reason),
 				reporter -> {
-					ErasureReport erased = shreddingCodec.shred(subject, reason);
+					// The key first: from the moment it is gone every value of the subject in this category is
+					// unreadable, wherever its ciphertext is. Then the ciphertext the storage holds beside its
+					// events, found by subject, so an erasure stopped between the two is finished by the next
+					// one whatever the key store reports then.
+					ErasureReport erased = shreddingCodec.shred(subject, reason)
+							.withDetachedValuesErased(eventStorage.eraseDetachedValues(subject.type(), subject.id(), subject.category()));
 					reporter.completed(new Outcome.Erased(erased.keysShredded(), erased.isNoop() ? List.of() : List.of(subject.category())));
 					return erased;
 				});
 
 		// Logged at INFO because this is the one operation here that is irreversible, and because the
 		// events record nothing about it -- the key store row and this line are the whole trail.
-		STORE_LOGGER.info("erased data subject {} on storage '{}': {} key(s) shredded ({})",
-				subject, eventStorage.name(), report.keysShredded(), reason);
+		STORE_LOGGER.info("erased data subject {} on storage '{}': {} key(s) shredded, {} detached value(s) deleted ({})",
+				subject, eventStorage.name(), report.keysShredded(), report.detachedValuesErased(), reason);
 
 		return report;
 	}
@@ -370,13 +377,15 @@ public class EventStoreImpl implements EventStore {
 		SubjectErasureReport report = observed(
 				new Observation.Erase(eventStorage.name(), subjectType, subjectId, Optional.empty(), reason),
 				reporter -> {
-					SubjectErasureReport erased = shreddingCodec.shredAllCategories(subjectType, subjectId, reason);
+					// keys first, then the detached ciphertext of every category, as in eraseCategory
+					SubjectErasureReport erased = shreddingCodec.shredAllCategories(subjectType, subjectId, reason)
+							.withDetachedValuesErased(eventStorage.eraseDetachedValues(subjectType, subjectId, null));
 					reporter.completed(new Outcome.Erased(erased.keysShredded(), erased.categoriesErased()));
 					return erased;
 				});
 
-		STORE_LOGGER.info("erased data subject {}/{} across categories {} on storage '{}': {} key(s) shredded ({})",
-				subjectType, subjectId, report.categoriesErased(), eventStorage.name(), report.keysShredded(), reason);
+		STORE_LOGGER.info("erased data subject {}/{} across categories {} on storage '{}': {} key(s) shredded, {} detached value(s) deleted ({})",
+				subjectType, subjectId, report.categoriesErased(), eventStorage.name(), report.keysShredded(), report.detachedValuesErased(), reason);
 
 		return report;
 	}

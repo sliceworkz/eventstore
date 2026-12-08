@@ -46,6 +46,7 @@ import org.sliceworkz.eventstore.query.Limit;
 import org.sliceworkz.eventstore.serialization.json.JsonBookmark;
 import org.sliceworkz.eventstore.serialization.json.JsonBookmarkCodec;
 import org.sliceworkz.eventstore.serialization.json.JsonEventCodec;
+import org.sliceworkz.eventstore.serialization.json.DetachedPayloads;
 import org.sliceworkz.eventstore.observability.EventStoreObserver;
 import org.sliceworkz.eventstore.observability.HealthCheck;
 import org.sliceworkz.eventstore.observability.HealthStatus;
@@ -62,6 +63,9 @@ import org.sliceworkz.eventstore.stream.EventStreamId;
  * <p>
  * Wraps an {@link InMemoryEventStorage} delegate, persisting events and bookmarks to disk
  * as JSON files on every write. On startup, previously persisted files are loaded back into memory.
+ * Values held beside the events ({@link ShreddableValuePlacement#DETACHED}) go to a file each, written
+ * before the event file they belong to and deleted when their subject is erased; see
+ * {@link FileDetachedValueStore}.
  */
 class InMemoryFsEventStorageImpl implements EventStorage {
 
@@ -73,8 +77,9 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 	private final Path bookmarksDir;
 	private final JsonEventCodec eventCodec;
 	private final JsonBookmarkCodec bookmarkCodec;
+	private final FileDetachedValueStore detachedValues;
 
-	InMemoryFsEventStorageImpl ( Path baseDirectory, String name, Limit limit, ShreddingCodec shreddingCodec, EventStoreObserver observer ) {
+	InMemoryFsEventStorageImpl ( Path baseDirectory, String name, Limit limit, ShreddingCodec shreddingCodec, EventStoreObserver observer, ShreddableValuePlacement shreddableValuePlacement ) {
 		this.eventsDir = baseDirectory.resolve("events");
 		this.bookmarksDir = baseDirectory.resolve("bookmarks");
 		this.eventCodec = new JsonEventCodec();
@@ -85,10 +90,21 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 		List<StoredEvent> initialEvents = loadEvents();
 		Map<String, Bookmark> initialBookmarks = loadBookmarks();
 
+		// Values are held whatever the placement: a directory written while detaching is read with its
+		// values when opened set to embed. One no event refers to was written by a process stopped before
+		// its event file; it was never acknowledged, so it goes, as a write in progress does.
+		this.detachedValues = new FileDetachedValueStore(baseDirectory.resolve(DETACHED_VALUES_DIRECTORY));
+		this.detachedValues.removeUnreferenced(DetachedPayloads.refsIn(initialEvents));
+
 		InMemoryEventStorage.Builder builder = InMemoryEventStorage.newBuilder()
 				.name(name)
 				.initialEvents(initialEvents)
 				.initialBookmarks(initialBookmarks)
+				.shreddableValuePlacement(shreddableValuePlacement)
+				.detachedValueStore(detachedValues)
+				// each event file is written under the delegate's monitor as the event is stored, its
+				// values already on disk, and in the form it is stored in
+				.onEventsStored(stored -> stored.forEach(this::persistEvent))
 				// the delegate reports the lifecycle, under this storage's name, and answers observer()
 				.observer(observer);
 		if ( limit != null && limit.isSet() ) {
@@ -164,21 +180,30 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 
 	@Override
 	public List<StoredEvent> append ( AppendCriteria appendCriteria, EventStreamId stream, List<EventToStore> events ) {
-		List<StoredEvent> stored = delegate.append(appendCriteria, stream, events);
-		for ( StoredEvent event : stored ) {
-			persistEvent(event);
-		}
-		return stored;
+		// persisted by the delegate as it stores them (onEventsStored)
+		return delegate.append(appendCriteria, stream, events);
 	}
 
 	@Override
 	public List<StoredEvent> importEvents ( List<EventToImport> events, ImportMode mode ) {
-		// must persist alongside the delegate, otherwise imported events live only until the next restart
-		List<StoredEvent> imported = delegate.importEvents(events, mode);
-		for ( StoredEvent event : imported ) {
-			persistEvent(event);
-		}
-		return imported;
+		// persisted by the delegate as it stores them (onEventsStored), like an append
+		return delegate.importEvents(events, mode);
+	}
+
+	@Override
+	public ShreddableValuePlacement shreddableValuePlacement ( ) {
+		return delegate.shreddableValuePlacement();
+	}
+
+	@Override
+	public java.util.Optional<org.sliceworkz.eventstore.shredding.DetachedValueAudit> detachedValueAudit ( ) {
+		return delegate.detachedValueAudit();
+	}
+
+	@Override
+	public long eraseDetachedValues ( String subjectType, String subjectId, String category ) {
+		// deletes the files, under the delegate's monitor
+		return delegate.eraseDetachedValues(subjectType, subjectId, category);
 	}
 
 	@Override
@@ -311,7 +336,7 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 	 * disk: this guards against a process that is stopped, not against a machine that loses power, which a
 	 * store for local development does not promise to survive.
 	 */
-	private static void writeAtomically ( Path target, String content ) throws IOException {
+	static void writeAtomically ( Path target, String content ) throws IOException {
 		Path inProgress = target.resolveSibling(target.getFileName() + IN_PROGRESS_SUFFIX);
 		Files.writeString(inProgress, content);
 		try {
@@ -321,11 +346,14 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 		}
 	}
 
+	/** The directory, beside {@code events} and {@code bookmarks}, holding one file per detached value. */
+	static final String DETACHED_VALUES_DIRECTORY = "detached-values";
+
 	/** The suffix of a file still being written; never loaded, and removed on the next start. */
 	static final String IN_PROGRESS_SUFFIX = ".tmp";
 
 	/** Removes what a process stopped mid-write left behind: a write that never completed was never acknowledged. */
-	private static void removeWritesInProgress ( Path dir ) throws IOException {
+	static void removeWritesInProgress ( Path dir ) throws IOException {
 		try ( Stream<Path> paths = Files.list(dir) ) {
 			for ( Path leftOver : paths.filter(p -> p.toString().endsWith(IN_PROGRESS_SUFFIX)).toList() ) {
 				Files.deleteIfExists(leftOver);

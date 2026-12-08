@@ -82,6 +82,21 @@ public interface EventStoreBackend {
 	 * Releases resources shared across tests (containers, pools). Called once, when the whole run
 	 * against this backend is over. The default does nothing.
 	 */
+	/**
+	 * Closes a storage this backend created and opens another on the same data, under new options --
+	 * what a process restarted with a changed configuration does. The new storage replaces the old one
+	 * in this backend's bookkeeping, so {@link #destroyEventStorage} and {@link #shreddingKeyStore} work on
+	 * it as on the old one. Supported where {@link Capability#REOPEN} is.
+	 *
+	 * @param storage a storage this backend created, closed by this call
+	 * @param options the options to open the data with; the discriminator and prefix must name the same data
+	 * @return a storage on the same data
+	 * @throws UnsupportedOperationException if this backend cannot reopen a storage
+	 */
+	default EventStorage reopenEventStorage ( EventStorage storage, StorageOptions options ) {
+		throw new UnsupportedOperationException("backend %s cannot reopen a storage on the data it held".formatted(name()));
+	}
+
 	default void close ( ) {
 	}
 
@@ -100,7 +115,7 @@ public interface EventStoreBackend {
 		// not have, and its TCK run would fail instead of skip.
 		return switch ( capability ) {
 			case IMPORT, TABLE_PREFIX, RESULT_LIMIT -> true;
-			case RAW_STORAGE_ACCESS, LEASE -> false;
+			case RAW_STORAGE_ACCESS, LEASE, REOPEN -> false;
 		};
 	}
 
@@ -168,7 +183,15 @@ public interface EventStoreBackend {
 		 * genuinely optional; the default here is {@code false} so a backend written before leases
 		 * existed skips the lease scenarios instead of failing them.
 		 */
-		LEASE
+		LEASE,
+
+		/**
+		 * {@link EventStoreBackend#reopenEventStorage(EventStorage, StorageOptions)} closes a storage and
+		 * opens another on the data it held, as a process restarted with a changed configuration does.
+		 * Only a backend that keeps its data beyond the storage object can: the default is {@code false},
+		 * and the plain in-memory backend, whose data goes with its storage, says so.
+		 */
+		REOPEN
 
 	}
 

@@ -253,6 +253,59 @@ public class ReaderEntitlementTest {
 	/**
 	 * The smallest key store that can mint, resolve, shred, deny and be watched.
 	 */
+	@Test
+	void aDetachedValueWhoseCiphertextIsGoneIsJudgedByItsKey ( ) {
+		MapKeyStore keyStore = new MapKeyStore();
+		AesGcmShreddingCodec codec = AesGcmShreddingCodec.over(keyStore);
+		Sealed name = codec.seal("\"Alice\"", IDENTITY);
+
+		// the key still exists: the ciphertext should be there, so its absence is not an erasure
+		assertThrows(ShreddingException.class, () -> codec.openWithoutCiphertext(name.alg(), name.key(), IDENTITY));
+
+		keyStore.denying = true;
+		assertInstanceOf(Unsealed.Withheld.class, codec.openWithoutCiphertext(name.alg(), name.key(), IDENTITY));
+		keyStore.denying = false;
+
+		keyStore.shred(IDENTITY, ErasureReason.of("art.17"));
+		assertSame(Unsealed.Erased.INSTANCE, codec.openWithoutCiphertext(name.alg(), name.key(), IDENTITY));
+
+		assertThrows(ShreddingException.class, () -> codec.openWithoutCiphertext("A128CBC", name.key(), IDENTITY),
+				"an algorithm this codec does not implement is not judged");
+	}
+
+	@Test
+	void aReaderLimitedToSomeCategoriesOrToNoneSeesAGoneValueAsWithheld ( ) {
+		MapKeyStore keyStore = new MapKeyStore();
+		AesGcmShreddingCodec full = AesGcmShreddingCodec.over(keyStore);
+		Sealed street = full.seal("\"Rue Haute 1\"", ADDRESS);
+		keyStore.resolved.clear();
+
+		assertInstanceOf(Unsealed.Withheld.class, full.restrictedTo(Set.of("identity")).openWithoutCiphertext(street.alg(), street.key(), ADDRESS));
+		assertTrue(keyStore.resolved.isEmpty(), "the withheld category must not reach the key store");
+		assertInstanceOf(Unsealed.Withheld.class, ShreddingCodec.withholdingAll().openWithoutCiphertext(street.alg(), street.key(), ADDRESS));
+	}
+
+	@Test
+	void aCodecThatCannotJudgeAGoneValueSaysSoRatherThanReportingAnErasure ( ) {
+		ShreddingCodec ownCodec = new ShreddingCodec() {
+			@Override
+			public Sealed seal ( String plaintext, DataSubject subject ) {
+				throw new UnsupportedOperationException();
+			}
+
+			@Override
+			public Unsealed open ( Sealed sealed ) {
+				return Unsealed.Erased.INSTANCE;
+			}
+
+			@Override
+			public ErasureReport shred ( DataSubject subject, ErasureReason reason ) {
+				throw new UnsupportedOperationException();
+			}
+		};
+		assertThrows(ShreddingException.class, () -> ownCodec.openWithoutCiphertext("A256GCM", KeyId.of("k-1"), IDENTITY));
+	}
+
 	private static final class MapKeyStore implements ShreddingKeyStore {
 
 		private final Map<DataSubject, KeyId> active = new HashMap<>();

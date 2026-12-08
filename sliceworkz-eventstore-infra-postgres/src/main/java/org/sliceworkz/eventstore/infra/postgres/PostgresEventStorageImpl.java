@@ -17,6 +17,8 @@
  */
 package org.sliceworkz.eventstore.infra.postgres;
 
+import org.sliceworkz.eventstore.shredding.DetachedValueAudit;
+import java.util.Collection;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -92,6 +94,12 @@ import org.sliceworkz.eventstore.query.Limit;
 import org.sliceworkz.eventstore.shredding.ShreddingCodec;
 import org.sliceworkz.eventstore.spi.EventImportConflictException;
 import org.sliceworkz.eventstore.spi.EventStorage;
+import org.sliceworkz.eventstore.serialization.json.DetachedPayloads;
+import org.sliceworkz.eventstore.serialization.json.DetachedPayloads.DetachedEvent;
+import org.sliceworkz.eventstore.serialization.json.DetachedPayloads.DetachedImport;
+import org.sliceworkz.eventstore.serialization.json.DetachedValue;
+import org.sliceworkz.eventstore.shredding.DataSubject;
+import org.sliceworkz.eventstore.shredding.KeyId;
 import org.sliceworkz.eventstore.spi.EventStorageClosedException;
 import org.sliceworkz.eventstore.spi.EventStorageException;
 import org.sliceworkz.eventstore.spi.EventToImport;
@@ -598,6 +606,28 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 	/** see {@link #lockTimeout(Duration)} */
 	private volatile Duration lockTimeout = PostgresEventStorage.Builder.DEFAULT_LOCK_TIMEOUT;
 
+	/** see {@link #shreddableValuePlacement(ShreddableValuePlacement)} */
+	private volatile ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
+
+	/**
+	 * Where the ciphertext of a protected value appended or imported is written: in the payload, or in
+	 * {@code <prefix>detached_values}, by the statement that writes the event. Reads handle both forms
+	 * whatever this is. Set by {@link PostgresEventStorage.Builder#shreddableValuePlacement}, which is the
+	 * public spelling, before {@link #start(Duration)}.
+	 *
+	 * @param placement where new values are written; {@code null} restores {@link ShreddableValuePlacement#EMBEDDED}
+	 * @return this instance for method chaining
+	 */
+	PostgresEventStorageImpl shreddableValuePlacement ( ShreddableValuePlacement placement ) {
+		this.shreddableValuePlacement = placement == null ? ShreddableValuePlacement.EMBEDDED : placement;
+		return this;
+	}
+
+	@Override
+	public ShreddableValuePlacement shreddableValuePlacement ( ) {
+		return shreddableValuePlacement;
+	}
+
 	/** see {@link #notificationProbeInterval(Duration)} */
 	private volatile Duration notificationProbeInterval = PostgresEventStorage.Builder.DEFAULT_NOTIFICATION_PROBE_INTERVAL;
 
@@ -895,6 +925,13 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 			// Check the shredding key table (GDPR erasure by key destruction)
 			checkShreddingKeysTable(readConnection);
 
+			// The table holding ciphertext beside the events, required only where values are written to
+			// it: a deployment that embeds and never ran ENSURE since the table existed keeps validating
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
+				checkDetachedValuesTable(readConnection);
+				checkIndex(readConnection, prefix + "idx_detached_values_subject");
+			}
+
 			// Check functions
 			checkFunction(readConnection, prefix + "notify_event_appended");
 			checkFunction(readConnection, prefix + "notify_bookmark_placed");
@@ -1022,6 +1059,50 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 		checkColumn(connection, tableName, "shredded_reason", "text", true);
 
 		LOGGER.debug("Table {} validated successfully", tableName);
+	}
+
+	/**
+	 * Validates the table holding the ciphertext of values stored beside their events.
+	 */
+	private void checkDetachedValuesTable ( Connection connection ) throws SQLException {
+		String tableName = prefix + "detached_values";
+		LOGGER.debug("Checking table: {}", tableName);
+
+		if ( !tableExists(connection, tableName) ) {
+			throw new EventStorageException(missingDetachedValuesTableMessage());
+		}
+		checkColumn(connection, tableName, "ref", "text", false);
+		checkColumn(connection, tableName, "key_id", "text", false);
+		checkColumn(connection, tableName, "subject_type", "text", false);
+		checkColumn(connection, tableName, "subject_id", "text", false);
+		checkColumn(connection, tableName, "subject_category", "text", false);
+		checkColumn(connection, tableName, "iv", "text", false);
+		checkColumn(connection, tableName, "ciphertext", "text", false);
+		checkColumn(connection, tableName, "stored_at", "timestamp with time zone", false);
+
+		LOGGER.debug("Table {} validated successfully", tableName);
+	}
+
+	/**
+	 * Refuses to start a storage set to detach on a database without the table its values go to, under
+	 * every mode: under {@code NONE} nothing else would notice until the first append holding personal
+	 * data failed. One catalog lookup, before the monitors, like the history check.
+	 */
+	private void requireDetachedValuesTable ( ) {
+		try ( Connection connection = dataSource.getConnection() ) {
+			connection.setAutoCommit(true);
+			if ( !tableExists(connection, prefix + "detached_values") ) {
+				throw new EventStorageException(missingDetachedValuesTableMessage());
+			}
+		} catch ( SQLException e ) {
+			throw new EventStorageException("failed to check for table '%sdetached_values'".formatted(prefix), e);
+		}
+	}
+
+	private String missingDetachedValuesTableMessage ( ) {
+		return ("event storage '%s' is set to store personal data detached from its events, and table '%sdetached_values' "
+				+ "does not exist. Start it once with DatabaseInitMode.ENSURE, or create the table and its index as "
+				+ "ensure-schema.sql does (the quickstart DDL holds them under 'DETACHED VALUES').").formatted(name, prefix);
 	}
 
 	private void checkLeasesTable(Connection connection) throws SQLException {
@@ -1454,6 +1535,9 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 		// with monitors and leave every check waiting for a connection none of them will release
 		try {
 			verifyClusterIsAheadOfHistory();
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
+				requireDetachedValuesTable();
+			}
 		} catch ( RuntimeException e ) {
 			close();
 			throw e;
@@ -1794,16 +1878,18 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 					stmt.setObject(i + 1, parameters.get(i));
 				}
 				
+				List<StoredEvent> events = new ArrayList<>();
 				try (ResultSet rs = stmt.executeQuery()) {
-					List<StoredEvent> events = new ArrayList<>();
 					while (rs.next()) {
 						events.add(mapResultSetToEvent(rs));
 					}
 					if ( absoluteLimit != null && absoluteLimit.isSet() && events.size() > absoluteLimit.value() ) {
 						throw new EventStorageException("query returned more results than the configured absolute limit of %d".formatted(absoluteLimit.value()));
 					}
-					return Collections.unmodifiableList(events);
 				}
+				// handed up embedded, whichever form they are stored in: one lookup for the page, and none
+				// for a page holding no detached value
+				return Collections.unmodifiableList(withDetachedValuesEmbedded(readConnection, events));
 			}
 		} catch (SQLException e) {
 			throw new EventStorageException("Failed to query events", e);
@@ -2618,6 +2704,20 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 
 		if ( events.size() != 0 ) {
 
+			// The events as written: on a storage set to detach, each sealed value's ciphertext is taken out
+			// of the payload and written to the detached values table by the same statement. The events
+			// handed back keep the payload they were given, ciphertext embedded.
+			List<EventToStore> toWrite = events;
+			List<DetachedValue> detachedValues = new ArrayList<>();
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
+				toWrite = new ArrayList<>(events.size());
+				for ( EventToStore event : events ) {
+					DetachedEvent detached = DetachedPayloads.detach(event);
+					toWrite.add(detached.event());
+					detachedValues.addAll(detached.values());
+				}
+			}
+
 			// Build conditional insert with optimistic locking check
 			StringBuilder sqlBuilder = new StringBuilder();
 			sqlBuilder.append("INSERT INTO %sevents (event_id, idempotency_key, stream_context, stream_purpose, event_type, event_data, event_tags) SELECT * FROM ( VALUES ".formatted(prefix));
@@ -2637,7 +2737,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 
 			List<Object> parameters = new ArrayList<>();
 
-			for ( EventToStore event: events ) {
+			for ( EventToStore event: toWrite ) {
 
 				bindEventIdParameter(parameters);
 
@@ -2669,6 +2769,28 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 			}
 
 			sqlBuilder.append("RETURNING event_position, event_timestamp, event_tx::text, event_id::text");
+
+			if ( !detachedValues.isEmpty() ) {
+				// One statement for both tables, so the values commit or roll back with their events, and
+				// stay within the one pipelined round trip a conditional append is. The values are inserted
+				// only when the events were: a conflict inserts no event, and so no value. Its rows are what
+				// the statement returns, in the order the event insert returned them.
+				StringBuilder withValues = new StringBuilder("WITH appended AS ( ").append(sqlBuilder).append(" ), detached AS ( INSERT INTO %sdetached_values (ref, key_id, subject_type, subject_id, subject_category, iv, ciphertext) SELECT * FROM ( VALUES ".formatted(prefix));
+				for ( int i = 0; i < detachedValues.size(); i++ ) {
+					withValues.append(i == 0 ? "" : ", ").append(DETACHED_VALUE_ROW);
+				}
+				withValues.append(" ) AS new_values WHERE EXISTS ( SELECT 1 FROM appended ) ) SELECT * FROM appended");
+				for ( DetachedValue value : detachedValues ) {
+					parameters.add(value.ref());
+					parameters.add(value.key().value());
+					parameters.add(value.subject().type());
+					parameters.add(value.subject().id());
+					parameters.add(value.subject().category());
+					parameters.add(value.iv());
+					parameters.add(value.ciphertext());
+				}
+				sqlBuilder = withValues;
+			}
 
 
 			// A conditional append serializes on its stream's advisory lock, and sends the lock, the
@@ -3020,9 +3142,20 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 
 		List<Object> parameters = new ArrayList<>(chunk.size() * 8);
 		Map<String,EventToImport> byId = new HashMap<>(chunk.size());
+		// an imported event arrives embedded whichever form its source stored it in, and is written in this
+		// storage's own; the values of an event skipped as already present are not written
+		Map<String,List<DetachedValue>> valuesById = new HashMap<>();
 
-		for ( EventToImport event : chunk ) {
-			byId.put(normalizedId(event.id()), event);
+		for ( EventToImport importedEvent : chunk ) {
+			byId.put(normalizedId(importedEvent.id()), importedEvent);
+			EventToImport event = importedEvent;
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
+				DetachedImport detached = DetachedPayloads.detach(importedEvent);
+				event = detached.event();
+				if ( !detached.values().isEmpty() ) {
+					valuesById.put(normalizedId(importedEvent.id()), detached.values());
+				}
+			}
 
 			parameters.add(event.id().value());
 			parameters.add(event.idempotencyKey());
@@ -3039,6 +3172,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 		}
 
 		List<StoredEvent> imported = new ArrayList<>(chunk.size());
+		List<DetachedValue> values = new ArrayList<>();
 
 		try ( PreparedStatement stmt = writeConnection.prepareStatement(sqlBuilder.toString()) ) {
 			for ( int i = 0; i < parameters.size(); i++ ) {
@@ -3065,9 +3199,12 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 					}
 
 					imported.add(event.positionAt(position, tx));
+					values.addAll(valuesById.getOrDefault(normalizedId(event.id()), List.of()));
 				}
 			}
 		}
+		// in the import's transaction, which commits or rolls back the events and their values together
+		insertDetachedValues(writeConnection, values);
 
 		return imported;
 	}
@@ -3492,7 +3629,8 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 					
 					try (ResultSet rs = stmt.executeQuery()) {
 						if (rs.next()) {
-							return Optional.of(mapResultSetToEvent(rs));
+							StoredEvent event = mapResultSetToEvent(rs);
+							return Optional.of(withDetachedValuesEmbedded(readConnection, List.of(event)).getFirst());
 						}
 					}
 				} catch (SQLException e) {
@@ -3505,6 +3643,184 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 		return Optional.empty();
 	}
 	
+	/**
+	 * Puts the ciphertext of every detached value back in its envelope, reading the values the events
+	 * refer to in one statement on the connection the events were read on. A value no longer held -- its
+	 * subject was erased -- is left as its label and reference, for the reader to judge by its key.
+	 */
+	private List<StoredEvent> withDetachedValuesEmbedded ( Connection connection, List<StoredEvent> events ) {
+		return DetachedPayloads.embed(events, refs -> findDetachedValues(connection, refs));
+	}
+
+	private Map<String, DetachedValue> findDetachedValues ( Connection connection, Set<String> refs ) {
+		String sql = "SELECT ref, key_id, subject_type, subject_id, subject_category, iv, ciphertext FROM %sdetached_values WHERE ref = ANY(?)".formatted(prefix);
+		Map<String, DetachedValue> found = new HashMap<>();
+		try ( PreparedStatement stmt = connection.prepareStatement(sql) ) {
+			stmt.setArray(1, connection.createArrayOf("text", refs.toArray(new String[0])));
+			try ( ResultSet rs = stmt.executeQuery() ) {
+				while ( rs.next() ) {
+					DetachedValue value = new DetachedValue(
+							rs.getString("ref"),
+							KeyId.of(rs.getString("key_id")),
+							new DataSubject(rs.getString("subject_type"), rs.getString("subject_id"), rs.getString("subject_category")),
+							rs.getString("iv"),
+							rs.getString("ciphertext"));
+					found.put(value.ref(), value);
+				}
+			}
+		} catch ( SQLException e ) {
+			if ( isUndefinedTable(e) ) {
+				throw new EventStorageException(missingDetachedValuesTableMessage(), e);
+			}
+			throw new EventStorageException("failed to read detached values", e);
+		}
+		return found;
+	}
+
+	/**
+	 * Inserts values on the connection of the transaction their events are written in.
+	 */
+	private void insertDetachedValues ( Connection connection, List<DetachedValue> values ) throws SQLException {
+		if ( values.isEmpty() ) {
+			return;
+		}
+		StringBuilder sql = new StringBuilder("INSERT INTO %sdetached_values (ref, key_id, subject_type, subject_id, subject_category, iv, ciphertext) VALUES ".formatted(prefix));
+		for ( int i = 0; i < values.size(); i++ ) {
+			sql.append(i == 0 ? "" : ", ").append(DETACHED_VALUE_ROW);
+		}
+		try ( PreparedStatement stmt = connection.prepareStatement(sql.toString()) ) {
+			int i = 1;
+			for ( DetachedValue value : values ) {
+				i = bindDetachedValue(stmt, i, value);
+			}
+			stmt.executeUpdate();
+		}
+	}
+
+	private static final String DETACHED_VALUE_ROW = "(?, ?, ?, ?, ?, ?, ?)";
+
+	private static int bindDetachedValue ( PreparedStatement stmt, int index, DetachedValue value ) throws SQLException {
+		stmt.setString(index++, value.ref());
+		stmt.setString(index++, value.key().value());
+		stmt.setString(index++, value.subject().type());
+		stmt.setString(index++, value.subject().id());
+		stmt.setString(index++, value.subject().category());
+		stmt.setString(index++, value.iv());
+		stmt.setString(index++, value.ciphertext());
+		return index;
+	}
+
+	/**
+	 * Deletes a subject's detached values, found by subject. A closed storage set to detach refuses, its
+	 * keys already destroyed by the caller, so repeating the erasure on an open storage finishes it; one
+	 * set to embed answers that it deleted nothing rather than failing an erasure on a storage that never
+	 * detached. A database without the table holds nothing to delete.
+	 */
+	@Override
+	public long eraseDetachedValues ( String subjectType, String subjectId, String category ) {
+		if ( stopped.get() ) {
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
+				checkNotClosed();
+			}
+			return 0;
+		}
+		String sql = "DELETE FROM %sdetached_values WHERE subject_type = ? AND subject_id = ?%s"
+				.formatted(prefix, category == null ? "" : " AND subject_category = ?");
+		try ( Connection connection = dataSource.getConnection() ) {
+			connection.setAutoCommit(true);
+			try ( PreparedStatement stmt = connection.prepareStatement(sql) ) {
+				stmt.setString(1, subjectType);
+				stmt.setString(2, subjectId);
+				if ( category != null ) {
+					stmt.setString(3, category);
+				}
+				return stmt.executeUpdate();
+			}
+		} catch ( SQLException e ) {
+			if ( isUndefinedTable(e) && shreddableValuePlacement == ShreddableValuePlacement.EMBEDDED ) {
+				return 0; // never created here: nothing was ever detached
+			}
+			throw new EventStorageException("failed to delete the detached values of subject %s/%s".formatted(subjectType, subjectId), e);
+		}
+	}
+
+	/**
+	 * Counts what {@code <prefix>detached_values} holds, never selecting a value. A table that was never
+	 * created holds nothing, whatever the setting: under {@code VALIDATE}/{@code NONE} a storage set to
+	 * embed may run on a database without it.
+	 */
+	@Override
+	public Optional<DetachedValueAudit> detachedValueAudit ( ) {
+		return Optional.of(new DetachedValueAudit() {
+
+			@Override
+			public List<CategoryTotals> categories ( ) {
+				checkNotClosed();
+				String sql = ( "SELECT subject_category, count(DISTINCT (subject_type, subject_id)) AS subjects, count(*) AS detached "
+						+ "FROM %sdetached_values GROUP BY subject_category ORDER BY subject_category" ).formatted(prefix);
+				try ( Connection connection = dataSource.getConnection();
+						PreparedStatement stmt = connection.prepareStatement(sql);
+						ResultSet rs = stmt.executeQuery() ) {
+					List<CategoryTotals> totals = new ArrayList<>();
+					while ( rs.next() ) {
+						totals.add(new CategoryTotals(rs.getString("subject_category"), rs.getLong("subjects"), rs.getLong("detached")));
+					}
+					return totals;
+				} catch ( SQLException e ) {
+					if ( isUndefinedTable(e) ) {
+						return List.of();
+					}
+					throw new EventStorageException("failed to count the detached values", e);
+				}
+			}
+
+			@Override
+			public Map<KeyId, Long> valuesSealedUnder ( Collection<SealedUnder> keys ) {
+				if ( keys == null || keys.stream().anyMatch(Objects::isNull) ) {
+					throw new IllegalArgumentException("keys cannot be null or hold a null");
+				}
+				checkNotClosed();
+				Map<KeyId, Long> counts = new LinkedHashMap<>();
+				keys.forEach(key -> counts.put(key.key(), 0L));
+				if ( keys.isEmpty() ) {
+					return counts;
+				}
+				// the subject columns lead the subject index, so each tuple is an index probe; the key id
+				// alone has no index and needs none
+				String tuples = String.join(", ", java.util.Collections.nCopies(keys.size(), "(?, ?, ?, ?)"));
+				String sql = ( "SELECT key_id, count(*) AS detached FROM %sdetached_values "
+						+ "WHERE (subject_type, subject_id, subject_category, key_id) IN (%s) GROUP BY key_id" ).formatted(prefix, tuples);
+				try ( Connection connection = dataSource.getConnection();
+						PreparedStatement stmt = connection.prepareStatement(sql) ) {
+					int i = 1;
+					for ( SealedUnder key : keys ) {
+						stmt.setString(i++, key.subject().type());
+						stmt.setString(i++, key.subject().id());
+						stmt.setString(i++, key.subject().category());
+						stmt.setString(i++, key.key().value());
+					}
+					try ( ResultSet rs = stmt.executeQuery() ) {
+						while ( rs.next() ) {
+							counts.put(KeyId.of(rs.getString("key_id")), rs.getLong("detached"));
+						}
+					}
+					return counts;
+				} catch ( SQLException e ) {
+					if ( isUndefinedTable(e) ) {
+						return counts;
+					}
+					throw new EventStorageException("failed to count the detached values", e);
+				}
+			}
+
+		});
+	}
+
+	/** SQLSTATE {@code undefined_table}. */
+	private static boolean isUndefinedTable ( SQLException e ) {
+		return "42P01".equals(e.getSQLState());
+	}
+
 	private <EVENT_TYPE> StoredEvent mapResultSetToEvent(ResultSet rs) throws SQLException {
 		long position = rs.getLong("event_position");
 		String eventIdValue = rs.getString("event_id");

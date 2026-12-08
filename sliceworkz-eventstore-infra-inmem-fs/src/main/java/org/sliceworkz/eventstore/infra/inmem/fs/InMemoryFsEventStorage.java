@@ -26,6 +26,7 @@ import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore;
 import org.sliceworkz.eventstore.spi.EventStorage;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 
 /**
  * Factory interface for creating in-memory event storage instances with filesystem persistence.
@@ -94,6 +95,7 @@ public interface InMemoryFsEventStorage {
 		private EventStoreObserver observer = EventStoreObserver.NOOP;
 		private ShreddingCodec shreddingCodec;
 		private String name = "inmem-fs-%s".formatted(System.identityHashCode(this));
+		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
 
 		private Builder ( ) {
 
@@ -211,6 +213,27 @@ public interface InMemoryFsEventStorage {
 			return this;
 		}
 
+		/**
+		 * Where the ciphertext of a protected value appended or imported from now on is written: in the
+		 * event's payload ({@link ShreddableValuePlacement#EMBEDDED}, the default), or beside the event, one
+		 * file per value under {@code detached-values} in the storage's directory
+		 * ({@link ShreddableValuePlacement#DETACHED}), where an erasure deletes it.
+		 * <p>
+		 * The storage reads both forms whatever it is set to, so a directory written under one setting is
+		 * opened under the other with nothing to migrate.
+		 *
+		 * @param placement where new values are written
+		 * @return this Builder instance for method chaining
+		 * @throws IllegalArgumentException if placement is null
+		 */
+		public Builder shreddableValuePlacement ( ShreddableValuePlacement placement ) {
+			if ( placement == null ) {
+				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.EMBEDDED");
+			}
+			this.shreddableValuePlacement = placement;
+			return this;
+		}
+
 		static Builder newBuilder ( ) {
 			return new Builder();
 		}
@@ -221,7 +244,7 @@ public interface InMemoryFsEventStorage {
 		 * @return a new InMemoryFsEventStorageImpl instance with the configured settings
 		 */
 		public EventStorage build ( ) {
-			return new InMemoryFsEventStorageImpl(directory, name, limit, shreddingCodec, observer);
+			return new InMemoryFsEventStorageImpl(directory, name, limit, shreddingCodec, observer, shreddableValuePlacement);
 		}
 
 		/**

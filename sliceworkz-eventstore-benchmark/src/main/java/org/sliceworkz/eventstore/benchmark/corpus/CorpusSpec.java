@@ -116,8 +116,20 @@ public record CorpusSpec (
 		FAT,
 		/** A realistic body with two {@code Shreddable} components bound to different subjects. */
 		SHREDDED,
+		/**
+		 * {@link #SHREDDED}, written to a storage that keeps personal data <em>detached</em>: each sealed
+		 * value's ciphertext beside its event rather than inside its payload. The same events, the same
+		 * keys, a different place for the bytes -- so a pair of runs on the two measures what reading a
+		 * value back from beside the event costs. Its own corpus, since the stored bytes differ.
+		 */
+		SHREDDED_DETACHED,
 		/** Written as legacy types, so every read pays for an upcast. */
-		LEGACY
+		LEGACY;
+
+		/** Whether this profile carries {@code Shreddable} values, whichever place they are kept in. */
+		public boolean sealsPersonalData ( ) {
+			return this == SHREDDED || this == SHREDDED_DETACHED;
+		}
 	}
 
 	/** The three volume tiers the suite is built around. */
@@ -169,7 +181,12 @@ public record CorpusSpec (
 
 	/** Whether opening a store over this corpus requires a shredding codec. */
 	public boolean requiresShredding ( ) {
-		return payload == PayloadProfile.SHREDDED;
+		return payload.sealsPersonalData();
+	}
+
+	/** Whether a store over this corpus keeps personal data detached, beside the events. */
+	public boolean detachesPersonalData ( ) {
+		return payload == PayloadProfile.SHREDDED_DETACHED;
 	}
 
 	/** Roughly how many events this will write in total, noise contexts included. */

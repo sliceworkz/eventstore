@@ -17,6 +17,8 @@
  */
 package org.sliceworkz.eventstore.testing;
 
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
+
 /**
  * Storage configuration a scenario asks its backend for.
  * <p>
@@ -34,10 +36,40 @@ package org.sliceworkz.eventstore.testing;
  *                      this into whatever keeps stores apart (a name, a table prefix, a directory)
  * @param resultLimit   absolute cap on rows a query may return, or {@code null} for the default
  * @param prefix        table/namespace prefix, or {@code null} for the backend default
+ * @param shreddableValuePlacement where the storage writes the ciphertext of a protected value, or
+ *                      {@code null} for the default, {@link ShreddableValuePlacement#EMBEDDED}. Every
+ *                      backend honours it: the in-tree storages behave alike under either setting
  */
-public record StorageOptions ( String discriminator, Integer resultLimit, String prefix ) {
+public record StorageOptions ( String discriminator, Integer resultLimit, String prefix, ShreddableValuePlacement shreddableValuePlacement ) {
 
-	private static final StorageOptions DEFAULTS = new StorageOptions("default", null, null);
+	private static final StorageOptions DEFAULTS = new StorageOptions("default", null, null, null);
+
+	/**
+	 * Options leaving the placement of protected values at the backend default.
+	 *
+	 * @param discriminator distinguishes several stores requested by the same scenario
+	 * @param resultLimit   absolute cap on rows a query may return, or {@code null} for the default
+	 * @param prefix        table/namespace prefix, or {@code null} for the backend default
+	 */
+	public StorageOptions ( String discriminator, Integer resultLimit, String prefix ) {
+		this(discriminator, resultLimit, prefix, null);
+	}
+
+	/**
+	 * @return where the storage writes the ciphertext of a protected value, {@link ShreddableValuePlacement#EMBEDDED}
+	 *         when not set
+	 */
+	public ShreddableValuePlacement placement ( ) {
+		return shreddableValuePlacement == null ? ShreddableValuePlacement.EMBEDDED : shreddableValuePlacement;
+	}
+
+	/**
+	 * @param placement where the storage writes the ciphertext of a protected value
+	 * @return a copy with the given placement
+	 */
+	public StorageOptions withShreddableValuePlacement ( ShreddableValuePlacement placement ) {
+		return new StorageOptions(discriminator, resultLimit, prefix, placement);
+	}
 
 	/**
 	 * Stock options: one store, backend defaults throughout.
@@ -53,7 +85,7 @@ public record StorageOptions ( String discriminator, Integer resultLimit, String
 	 * @return a copy with the given discriminator
 	 */
 	public StorageOptions withDiscriminator ( String discriminator ) {
-		return new StorageOptions(discriminator, resultLimit, prefix);
+		return new StorageOptions(discriminator, resultLimit, prefix, shreddableValuePlacement);
 	}
 
 	/**
@@ -61,7 +93,7 @@ public record StorageOptions ( String discriminator, Integer resultLimit, String
 	 * @return a copy with the given result limit
 	 */
 	public StorageOptions withResultLimit ( int resultLimit ) {
-		return new StorageOptions(discriminator, resultLimit, prefix);
+		return new StorageOptions(discriminator, resultLimit, prefix, shreddableValuePlacement);
 	}
 
 	/**
@@ -69,7 +101,7 @@ public record StorageOptions ( String discriminator, Integer resultLimit, String
 	 * @return a copy with the given prefix
 	 */
 	public StorageOptions withPrefix ( String prefix ) {
-		return new StorageOptions(discriminator, resultLimit, prefix);
+		return new StorageOptions(discriminator, resultLimit, prefix, shreddableValuePlacement);
 	}
 
 }

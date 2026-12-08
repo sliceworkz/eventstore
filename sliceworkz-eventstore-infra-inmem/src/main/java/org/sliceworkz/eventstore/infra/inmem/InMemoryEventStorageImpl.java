@@ -17,6 +17,9 @@
  */
 package org.sliceworkz.eventstore.infra.inmem;
 
+import org.sliceworkz.eventstore.shredding.KeyId;
+import org.sliceworkz.eventstore.shredding.DetachedValueAudit;
+import java.util.Collection;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -32,6 +35,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -55,6 +59,10 @@ import org.sliceworkz.eventstore.spi.EventStorage;
 import org.sliceworkz.eventstore.spi.EventStorageClosedException;
 import org.sliceworkz.eventstore.spi.EventStorageException;
 import org.sliceworkz.eventstore.spi.EventToImport;
+import org.sliceworkz.eventstore.serialization.json.DetachedPayloads;
+import org.sliceworkz.eventstore.serialization.json.DetachedPayloads.DetachedEvent;
+import org.sliceworkz.eventstore.serialization.json.DetachedPayloads.DetachedImport;
+import org.sliceworkz.eventstore.serialization.json.DetachedValue;
 import org.sliceworkz.eventstore.stream.AppendCriteria;
 import org.sliceworkz.eventstore.stream.EventStreamId;
 import org.sliceworkz.eventstore.stream.IdempotencyKeyConflictException;
@@ -162,6 +170,12 @@ class InMemoryEventStorageImpl implements EventStorage {
 	// Reported to for this storage's own lifecycle, and answered from observer() so a store built on it
 	// reports its operations to the same observer. This backend notifies in-process: it has no channels.
 	private final EventStoreObserver observer;
+	// Where new values are written; reads handle both forms whatever this is
+	private final ShreddableValuePlacement shreddableValuePlacement;
+	// The ciphertext held beside the events, used under this storage's monitor only
+	private final DetachedValueStore detachedValues;
+	// Told of each batch as stored, under the monitor: how the file-backed storage persists it
+	private final Consumer<List<StoredEvent>> storedEvents;
 
 	/**
 	 * Constructs a new in-memory event storage instance without shredding, preloaded with the given
@@ -197,6 +211,30 @@ class InMemoryEventStorageImpl implements EventStorage {
 	 * @see InMemoryEventStorage.Builder#build()
 	 */
 	InMemoryEventStorageImpl ( String name, Limit absoluteLimit, List<StoredEvent> initialEvents, Map<String, Bookmark> initialBookmarks, ShreddingCodec shreddingCodec, EventStoreObserver observer ) {
+		this(name, absoluteLimit, initialEvents, initialBookmarks, shreddingCodec, observer, ShreddableValuePlacement.EMBEDDED, DetachedValueStore.inMemory(), events -> { });
+	}
+
+	/**
+	 * Constructs a new in-memory event storage instance, writing the ciphertext of protected values where
+	 * it is told to.
+	 *
+	 * @param name the unique name for this storage instance; must not be null or blank
+	 * @param absoluteLimit the absolute limit on query results, or {@link Limit#none()} for no limit
+	 * @param initialEvents events to preload, in order, as stored
+	 * @param initialBookmarks bookmarks to preload, by reader
+	 * @param shreddingCodec seals and unseals protected values, or null for a storage without shredding
+	 * @param observer what this storage, and a store built on it, report to
+	 * @param shreddableValuePlacement where the ciphertext of a value appended or imported is written
+	 * @param detachedValues where the ciphertext held beside the events is kept
+	 * @param storedEvents told of every batch as stored, under the monitor
+	 * @throws IllegalArgumentException if name is null or blank
+	 * @see InMemoryEventStorage.Builder#build()
+	 */
+	InMemoryEventStorageImpl ( String name, Limit absoluteLimit, List<StoredEvent> initialEvents, Map<String, Bookmark> initialBookmarks, ShreddingCodec shreddingCodec, EventStoreObserver observer,
+			ShreddableValuePlacement shreddableValuePlacement, DetachedValueStore detachedValues, Consumer<List<StoredEvent>> storedEvents ) {
+		this.shreddableValuePlacement = shreddableValuePlacement;
+		this.detachedValues = detachedValues;
+		this.storedEvents = storedEvents;
 		if ( name == null || "".equals(name.strip())) {
 			throw new IllegalArgumentException("name must not be empty");
 		}
@@ -288,6 +326,15 @@ class InMemoryEventStorageImpl implements EventStorage {
 	 */
 	@Override
 	public synchronized List<StoredEvent> query(EventFilter filter, EventStreamId stream, EventReference after, EventReference notAfter, Limit limit, Direction direction ) {
+		// handed up embedded, whichever form the events are stored in: one lookup for the whole result
+		return DetachedPayloads.embed(queryAsStored(filter, stream, after, notAfter, limit, direction), detachedValues::find);
+	}
+
+	/**
+	 * The query as the log holds the events: a value stored detached is its envelope's label and
+	 * reference. What the lock check reads, since it only asks whether anything matches.
+	 */
+	private List<StoredEvent> queryAsStored(EventFilter filter, EventStreamId stream, EventReference after, EventReference notAfter, Limit limit, Direction direction ) {
 		checkNotClosed();
 		requireStream(stream);
 		Stream<StoredEvent> on;
@@ -418,7 +465,7 @@ class InMemoryEventStorageImpl implements EventStorage {
 			
 			// we query the stream with the event filter from the last event known as our reference
 			// we only need to fetch max 1 event to prove a locking issue
-			List<StoredEvent> newEvents = query(appendCriteria.eventFilter(), streamId, appendCriteria.expectedLastEventReference().orElse(null), null, Limit.to(1), Direction.FORWARD);
+			List<StoredEvent> newEvents = queryAsStored(appendCriteria.eventFilter(), streamId, appendCriteria.expectedLastEventReference().orElse(null), null, Limit.to(1), Direction.FORWARD);
 
 			// if there are no new events in the stream ...
 			if ( newEvents.isEmpty() ) {
@@ -508,8 +555,34 @@ class InMemoryEventStorageImpl implements EventStorage {
 			return Collections.emptyList();
 		}
 
+		// The values first, then the events: what this storage is told to keep beside an event is kept
+		// before the event lands, in the same step under the monitor, so no reader ever sees an event
+		// whose value is missing
+		List<EventToStore> toLog = events;
+		if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
+			List<DetachedValue> values = new ArrayList<>();
+			toLog = new ArrayList<>(events.size());
+			for ( EventToStore event : events ) {
+				DetachedEvent detached = DetachedPayloads.detach(event);
+				toLog.add(detached.event());
+				values.addAll(detached.values());
+			}
+			if ( !values.isEmpty() ) {
+				detachedValues.store(values);
+			}
+		}
+
 		long tx = ++txCounter;
-		return events.stream().map(e -> addEventToEventLog(e, tx)).toList();
+		List<StoredEvent> asStored = new ArrayList<>(events.size());
+		List<StoredEvent> embedded = new ArrayList<>(events.size());
+		for ( int i = 0; i < events.size(); i++ ) {
+			StoredEvent stored = addEventToEventLog(toLog.get(i), tx);
+			asStored.add(stored);
+			// handed back as the caller gave it: with every ciphertext in its envelope
+			embedded.add(events.get(i).positionAt(stored.reference(), stored.timestamp()));
+		}
+		storedEvents.accept(asStored);
+		return embedded;
 	}
 
 	/**
@@ -607,10 +680,28 @@ class InMemoryEventStorageImpl implements EventStorage {
 			return Collections.emptyList();
 		}
 
+		// The values first, as for an append; an imported event arrives embedded, whichever form its source
+		// stored it in, and is written in this storage's own
+		List<EventToImport> toLog = toInsert;
+		if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
+			List<DetachedValue> values = new ArrayList<>();
+			toLog = new ArrayList<>(toInsert.size());
+			for ( EventToImport event : toInsert ) {
+				DetachedImport detached = DetachedPayloads.detach(event);
+				toLog.add(detached.event());
+				values.addAll(detached.values());
+			}
+			if ( !values.isEmpty() ) {
+				detachedValues.store(values);
+			}
+		}
+
 		// One transaction per call, mirroring how a batch of appended events shares a transaction
 		long tx = ++txCounter;
 		List<StoredEvent> imported = new ArrayList<>(toInsert.size());
-		for ( EventToImport event : toInsert ) {
+		List<StoredEvent> asStored = new ArrayList<>(toInsert.size());
+		for ( int i = 0; i < toLog.size(); i++ ) {
+			EventToImport event = toLog.get(i);
 			// position and tx are assigned here; the id and timestamp travel with the imported event
 			StoredEvent storedEvent = event.positionAt(++positionCounter, tx);
 			eventlog.add(storedEvent);
@@ -618,8 +709,10 @@ class InMemoryEventStorageImpl implements EventStorage {
 			if ( event.idempotencyKey() != null ) {
 				idempotencyKeys.add(new IdempotencyScope(event.stream(), event.idempotencyKey()));
 			}
-			imported.add(storedEvent);
+			asStored.add(storedEvent);
+			imported.add(toInsert.get(i).positionAt(storedEvent.reference().position(), tx));
 		}
+		storedEvents.accept(asStored);
 
 		return imported;
 	}
@@ -641,7 +734,56 @@ class InMemoryEventStorageImpl implements EventStorage {
 	@Override
 	public synchronized Optional<StoredEvent> getEventById(EventId eventId) {
 		checkNotClosed();
-		return Optional.ofNullable(eventsById.get(eventId));
+		return Optional.ofNullable(eventsById.get(eventId)).map(event -> DetachedPayloads.embed(event, ref -> detachedValues.find(Set.of(ref)).get(ref)));
+	}
+
+	@Override
+	public ShreddableValuePlacement shreddableValuePlacement ( ) {
+		return shreddableValuePlacement;
+	}
+
+	/**
+	 * Counts what the {@link DetachedValueStore} holds, under the monitor that writes it. A closed storage
+	 * refuses, as every read does.
+	 */
+	@Override
+	public Optional<DetachedValueAudit> detachedValueAudit ( ) {
+		return Optional.of(new DetachedValueAudit() {
+
+			@Override
+			public List<CategoryTotals> categories ( ) {
+				return DetachedValueCounts.categories(heldValues());
+			}
+
+			@Override
+			public Map<KeyId, Long> valuesSealedUnder ( Collection<SealedUnder> keys ) {
+				return DetachedValueCounts.sealedUnder(heldValues(), keys);
+			}
+
+		});
+	}
+
+	/** The values held beside the events, read under the monitor that writes them. */
+	private synchronized Collection<DetachedValue> heldValues ( ) {
+		checkNotClosed();
+		return detachedValues.values();
+	}
+
+	/**
+	 * Deletes the subject's values from the {@link DetachedValueStore}, under the monitor, so no read in
+	 * progress sees half of it. A closed storage set to detach refuses, as the PostgreSQL one does,
+	 * whose values sit behind a connection it no longer has; one set to embed answers that it deleted
+	 * nothing.
+	 */
+	@Override
+	public synchronized long eraseDetachedValues ( String subjectType, String subjectId, String category ) {
+		if ( closed.get() ) {
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
+				checkNotClosed();
+			}
+			return 0;
+		}
+		return detachedValues.erase(subjectType, subjectId, category);
 	}
 
 	/**

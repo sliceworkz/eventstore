@@ -116,7 +116,7 @@ public final class ReadWorkloads {
 
 			@Override
 			public WorkloadRequirement requirement ( ) {
-				return WorkloadRequirement.readOnlyOn(PayloadProfile.SHREDDED);
+				return WorkloadRequirement.readOnlyOn(PayloadProfile.SHREDDED, PayloadProfile.SHREDDED_DETACHED);
 			}
 
 			@Override
@@ -164,7 +164,7 @@ public final class ReadWorkloads {
 
 			@Override
 			public WorkloadRequirement requirement ( ) {
-				return WorkloadRequirement.readOnlyOn(PayloadProfile.SHREDDED);
+				return WorkloadRequirement.readOnlyOn(PayloadProfile.SHREDDED, PayloadProfile.SHREDDED_DETACHED);
 			}
 
 			@Override

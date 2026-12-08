@@ -53,10 +53,12 @@ import java.util.List;
  * @param reason       the recorded authority for the erasure
  * @param shreddedKeys the keys destroyed, in no particular order; empty if the subject held none
  * @param shreddedAt   when the key store performed the erasure
+ * @param detachedValuesErased how many detached values the storage deleted after the keys; zero on a
+ *                     storage that holds none
  *
  * @see org.sliceworkz.eventstore.EventStore#eraseCategory(DataSubject, ErasureReason)
  */
-public record ErasureReport ( DataSubject subject, ErasureReason reason, List<KeyId> shreddedKeys, Instant shreddedAt ) {
+public record ErasureReport ( DataSubject subject, ErasureReason reason, List<KeyId> shreddedKeys, Instant shreddedAt, long detachedValuesErased ) {
 
 	/**
 	 * Defensively copies the key list so a report cannot be altered after the fact.
@@ -76,7 +78,31 @@ public record ErasureReport ( DataSubject subject, ErasureReason reason, List<Ke
 		if ( shreddedAt == null ) {
 			throw new IllegalArgumentException("ErasureReport shreddedAt must not be null");
 		}
+		if ( detachedValuesErased < 0 ) {
+			throw new IllegalArgumentException("ErasureReport detachedValuesErased must not be negative");
+		}
 		shreddedKeys = List.copyOf(shreddedKeys);
+	}
+
+	/**
+	 * A report of keys destroyed, with no detached values deleted: what a key store or codec answers,
+	 * before the storage has deleted anything.
+	 *
+	 * @param subject      whose data was erased
+	 * @param reason       the recorded authority for the erasure
+	 * @param shreddedKeys the keys destroyed
+	 * @param shreddedAt   when the key store performed the erasure
+	 */
+	public ErasureReport ( DataSubject subject, ErasureReason reason, List<KeyId> shreddedKeys, Instant shreddedAt ) {
+		this(subject, reason, shreddedKeys, shreddedAt, 0);
+	}
+
+	/**
+	 * @param detachedValuesErased how many detached values the storage deleted after the keys
+	 * @return this report, carrying that count
+	 */
+	public ErasureReport withDetachedValuesErased ( long detachedValuesErased ) {
+		return new ErasureReport(subject, reason, shreddedKeys, shreddedAt, detachedValuesErased);
 	}
 
 	/**
@@ -87,15 +113,18 @@ public record ErasureReport ( DataSubject subject, ErasureReason reason, List<Ke
 	}
 
 	/**
-	 * @return true if the subject held no keys, so nothing was erased
+	 * @return true if the subject held no keys and the storage deleted no detached values, so nothing
+	 *         was erased
 	 */
 	public boolean isNoop ( ) {
-		return shreddedKeys.isEmpty();
+		return shreddedKeys.isEmpty() && detachedValuesErased == 0;
 	}
 
 	@Override
 	public String toString ( ) {
-		return "erased %s: %d key(s) shredded at %s (%s)".formatted(subject, keysShredded(), shreddedAt, reason);
+		return detachedValuesErased == 0
+				? "erased %s: %d key(s) shredded at %s (%s)".formatted(subject, keysShredded(), shreddedAt, reason)
+				: "erased %s: %d key(s) shredded at %s, %d detached value(s) deleted (%s)".formatted(subject, keysShredded(), shreddedAt, detachedValuesErased, reason);
 	}
 
 }

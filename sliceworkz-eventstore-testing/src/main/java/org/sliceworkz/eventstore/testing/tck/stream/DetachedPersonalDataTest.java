@@ -57,7 +57,7 @@ import org.sliceworkz.eventstore.shredding.ShreddingKeyStore;
 import org.sliceworkz.eventstore.shredding.SubjectErasureReport;
 import org.sliceworkz.eventstore.spi.EventStorage;
 import org.sliceworkz.eventstore.spi.EventStorageClosedException;
-import org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.spi.EventStorage.StoredEvent;
 import org.sliceworkz.eventstore.stream.AppendCriteria;
 import org.sliceworkz.eventstore.stream.EventStream;
@@ -74,7 +74,7 @@ import org.sliceworkz.eventstore.testing.tck.stream.ShreddableEventDataTest.Paym
 import org.sliceworkz.eventstore.testing.tck.stream.ShreddableEventDataTest.TransferMade;
 
 /**
- * Protected values a storage holds beside its events ({@link PersonalDataPlacement#DETACHED}): what an
+ * Protected values a storage holds beside its events ({@link ShreddableValuePlacement#DETACHED}): what an
  * erasure deletes, what it leaves, and how events move between storages set differently.
  * <p>
  * What every scenario here holds a storage to, whatever its backend:
@@ -108,7 +108,7 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 	@Override
 	protected StorageOptions storageOptions ( ) {
-		return StorageOptions.defaults().withPersonalDataPlacement(PersonalDataPlacement.DETACHED);
+		return StorageOptions.defaults().withShreddableValuePlacement(ShreddableValuePlacement.DETACHED);
 	}
 
 	@AfterEach
@@ -250,7 +250,7 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 	@ForEachBackend
 	void aStorageThatNeverDetachedReportsNothing ( ) {
-		EventStorage embedding = otherStorage("embedding", PersonalDataPlacement.EMBEDDED);
+		EventStorage embedding = otherStorage("embedding", ShreddableValuePlacement.EMBEDDED);
 		stream(embedding).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
 
 		DetachedValueAudit audit = embedding.detachedValueAudit().orElseThrow();
@@ -261,7 +261,7 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 	@ForEachBackend
 	void aClosedStorageRefusesToReport ( ) {
-		EventStorage detaching = otherStorage("closing", PersonalDataPlacement.DETACHED);
+		EventStorage detaching = otherStorage("closing", ShreddableValuePlacement.DETACHED);
 		DetachedValueAudit audit = detaching.detachedValueAudit().orElseThrow();
 		detaching.close();
 		assertThrows(EventStorageClosedException.class, audit::categories);
@@ -318,7 +318,7 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 	@ForEachBackend
 	void aStorageSetToEmbedDeletesNothing ( ) {
-		EventStorage embedding = otherStorage("embedding", PersonalDataPlacement.EMBEDDED);
+		EventStorage embedding = otherStorage("embedding", ShreddableValuePlacement.EMBEDDED);
 		EventStream<PaymentEvent> payments = stream(embedding);
 		payments.append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
 
@@ -334,11 +334,11 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 	@ForEachBackend(requires = Capability.REOPEN)
 	void aStorageSwitchedBetweenTheTwoReadsEveryEventAsItWasWritten ( ) {
-		EventStorage storage = reopen(storage(), PersonalDataPlacement.EMBEDDED);
+		EventStorage storage = reopen(storage(), ShreddableValuePlacement.EMBEDDED);
 		stream(storage).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
 
 		// upgraded: from here on, values go beside the events
-		storage = reopen(storage, PersonalDataPlacement.DETACHED);
+		storage = reopen(storage, ShreddableValuePlacement.DETACHED);
 		stream(storage).append(AppendCriteria.none(), Event.of(transfer("t-2"), Tags.none()));
 		assertEquals(List.of(transfer("t-1"), transfer("t-2")), data(stream(storage)));
 
@@ -352,7 +352,7 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 		assertEquals(1, count(REFERENCE, payloads.get(1)), payloads.get(1));
 
 		// switched back: the values detached in between are still read, and erased
-		storage = reopen(storage, PersonalDataPlacement.EMBEDDED);
+		storage = reopen(storage, ShreddableValuePlacement.EMBEDDED);
 		stream(storage).append(AppendCriteria.none(), Event.of(carolToBob("t-3"), Tags.none()));
 		for ( Event<PaymentEvent> event : stream(storage).query(EventFilter.matchAll()) ) {
 			TransferMade read = (TransferMade) event.data();
@@ -368,8 +368,8 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 	@ForEachBackend(requires = Capability.IMPORT)
 	void anImportConvertsBetweenTheTwoInEveryDirection ( ) {
-		for ( PersonalDataPlacement from : PersonalDataPlacement.values() ) {
-			for ( PersonalDataPlacement to : PersonalDataPlacement.values() ) {
+		for ( ShreddableValuePlacement from : ShreddableValuePlacement.values() ) {
+			for ( ShreddableValuePlacement to : ShreddableValuePlacement.values() ) {
 				String combination = from.name().toLowerCase() + "_to_" + to.name().toLowerCase();
 				EventStorage source = otherStorage("src_" + combination, from);
 				EventStorage target = otherStorage("tgt_" + combination, to);
@@ -388,10 +388,10 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 				// the target's values are its own: erasing there deletes what the target holds beside its
 				// events, in the target's placement
 				ErasureReport erased = store(target).eraseCategory(BOB, ErasureReason.of("art.17, " + combination));
-				assertEquals(to == PersonalDataPlacement.DETACHED ? 2 : 0, erased.detachedValuesErased(), combination);
+				assertEquals(to == ShreddableValuePlacement.DETACHED ? 2 : 0, erased.detachedValuesErased(), combination);
 				assertTrue(data(stream(target)).stream().allMatch(DetachedPersonalDataTest::bobIsShredded), combination);
 				// the source's values were imported, never moved: a detached source keeps its own
-				assertEquals(from == PersonalDataPlacement.DETACHED ? 2 : 0,
+				assertEquals(from == ShreddableValuePlacement.DETACHED ? 2 : 0,
 						source.eraseDetachedValues(BOB.type(), BOB.id(), null), combination);
 
 				// a storage holds connections of its own (PostgreSQL's notification monitors), so the
@@ -404,16 +404,16 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 	@ForEachBackend(requires = { Capability.IMPORT, Capability.REOPEN })
 	void anImportOfAStorageHoldingBothFormsReadsAsWritten ( ) {
-		EventStorage source = reopen(storage(), PersonalDataPlacement.EMBEDDED);
+		EventStorage source = reopen(storage(), ShreddableValuePlacement.EMBEDDED);
 		stream(source).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
-		source = reopen(source, PersonalDataPlacement.DETACHED);
+		source = reopen(source, ShreddableValuePlacement.DETACHED);
 		stream(source).append(AppendCriteria.none(), Event.of(transfer("t-2"), Tags.none()));
 
-		for ( PersonalDataPlacement to : PersonalDataPlacement.values() ) {
+		for ( ShreddableValuePlacement to : ShreddableValuePlacement.values() ) {
 			EventStorage target = otherStorage("tgt_mixed_" + to.name().toLowerCase(), to);
 			EventStoreImporter.from(source).to(target).run();
 			assertEquals(List.of(transfer("t-1"), transfer("t-2")), data(stream(target)), to.name());
-			assertEquals(to == PersonalDataPlacement.DETACHED ? 2 : 0,
+			assertEquals(to == ShreddableValuePlacement.DETACHED ? 2 : 0,
 					target.eraseDetachedValues(ALICE.type(), ALICE.id(), null), "every value is written in the target's own placement");
 			release(target);
 		}
@@ -424,7 +424,7 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 		stream(storage()).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
 		store(storage()).erase(ALICE.type(), ALICE.id(), ErasureReason.of("art.17"));
 
-		for ( PersonalDataPlacement to : PersonalDataPlacement.values() ) {
+		for ( ShreddableValuePlacement to : ShreddableValuePlacement.values() ) {
 			EventStorage target = otherStorage("tgt_erased_" + to.name().toLowerCase(), to);
 			EventStoreImporter.from(storage()).to(target).run();
 
@@ -440,7 +440,7 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 
 	@ForEachBackend(requires = Capability.IMPORT)
 	void anEmbeddedValueWhoseKeyIsGoneMovesBesideTheEvent ( ) {
-		EventStorage source = otherStorage("embedded_src", PersonalDataPlacement.EMBEDDED);
+		EventStorage source = otherStorage("embedded_src", ShreddableValuePlacement.EMBEDDED);
 		stream(source).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
 		store(source).erase(ALICE.type(), ALICE.id(), ErasureReason.of("art.17"));
 
@@ -454,7 +454,7 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 	@ForEachBackend(requires = Capability.IMPORT)
 	void anImportWhoseKeysWereLeftBehindFailsRatherThanReadingAsErased ( ) {
 		stream(storage()).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
-		EventStorage target = otherStorage("tgt_no_keys", PersonalDataPlacement.DETACHED);
+		EventStorage target = otherStorage("tgt_no_keys", ShreddableValuePlacement.DETACHED);
 		EventStoreImporter.from(storage()).to(target).run();
 
 		EventStream<PaymentEvent> withoutKeys = EventStore.on(target).shredding(AesGcmShreddingCodec.over(new InMemoryShreddingKeyStore())).build()
@@ -521,9 +521,9 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 		return storage.query(EventFilter.matchAll(), STREAM, null, Limit.none()).stream().map(StoredEvent::payload).toList();
 	}
 
-	private EventStorage otherStorage ( String discriminator, PersonalDataPlacement placement ) {
+	private EventStorage otherStorage ( String discriminator, ShreddableValuePlacement placement ) {
 		keys(); // bound to the scenario's own storage, before any other exists
-		EventStorage storage = backend().createEventStorage(StorageOptions.defaults().withDiscriminator(discriminator).withPersonalDataPlacement(placement));
+		EventStorage storage = backend().createEventStorage(StorageOptions.defaults().withDiscriminator(discriminator).withShreddableValuePlacement(placement));
 		otherStorages.add(storage);
 		return storage;
 	}
@@ -533,9 +533,9 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 		backend().destroyEventStorage(storage);
 	}
 
-	private EventStorage reopen ( EventStorage storage, PersonalDataPlacement placement ) {
+	private EventStorage reopen ( EventStorage storage, ShreddableValuePlacement placement ) {
 		keys(); // bound before the storage it is found by is closed
-		reopened = backend().reopenEventStorage(storage, storageOptions().withPersonalDataPlacement(placement));
+		reopened = backend().reopenEventStorage(storage, storageOptions().withShreddableValuePlacement(placement));
 		return reopened;
 	}
 

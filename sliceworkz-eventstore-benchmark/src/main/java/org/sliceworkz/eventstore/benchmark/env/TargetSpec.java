@@ -38,7 +38,7 @@ import java.time.Duration;
  * @param schemaMode what the store is allowed to do to the schema when it opens
  * @param notificationStartupTimeout how long {@code build()} waits for LISTEN/NOTIFY to register
  * @param detachPersonalData whether the storage keeps the ciphertext of a sealed value beside its event
- *        ({@code PersonalDataPlacement.DETACHED}) rather than inside its payload. Set from the corpus by
+ *        ({@code ShreddableValuePlacement.DETACHED}) rather than inside its payload. Set from the corpus by
  *        the provisioner: a corpus says where its personal data was written, and a store reading it
  *        must write any new value the same way
  */

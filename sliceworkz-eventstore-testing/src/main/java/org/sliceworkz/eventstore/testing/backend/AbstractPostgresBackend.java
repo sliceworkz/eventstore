@@ -107,7 +107,7 @@ public abstract class AbstractPostgresBackend implements EventStoreBackend {
 				.name(options.discriminator())
 				.prefix(prefix(options))
 				.dataSource(PostgresContainer.dataSource(image))
-				.personalDataPlacement(options.placement())
+				.shreddableValuePlacement(options.placement())
 				.databaseInitMode(recreate ? DatabaseInitMode.RECREATE : DatabaseInitMode.ENSURE)
 				// build() already fails if LISTEN/NOTIFY is not established; the longer deadline is for a
 				// container that has just been started and a pool that is rebuilt per test, so a slow

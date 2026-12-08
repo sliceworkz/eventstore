@@ -562,7 +562,7 @@ CREATE INDEX IF NOT EXISTS idx_shredding_keys_subject
 ---- DETACHED VALUES
 
 -- The ciphertext of a Shreddable value held beside its event rather than in it, written by a storage
--- set to PersonalDataPlacement.DETACHED. The event's payload keeps the envelope's label (alg, dek, sub)
+-- set to ShreddableValuePlacement.DETACHED. The event's payload keeps the envelope's label (alg, dek, sub)
 -- and a ref naming the row here; the row is inserted by the statement that inserts the event, so the
 -- two commit or roll back together, and a reader puts the ciphertext back in the envelope before
 -- anything above the storage sees the event.

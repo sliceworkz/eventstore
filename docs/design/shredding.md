@@ -319,7 +319,7 @@ told; `ShreddingAudit` stays the account of erasures.
   personal data is load-bearing for the PII-less reader.
 
 **Where a sealed value's ciphertext is kept is a storage setting: embedded in the payload, or detached
-beside the event.** `PersonalDataPlacement` on every storage builder: `EMBEDDED`, the default, keeps the
+beside the event.** `ShreddableValuePlacement` on every storage builder: `EMBEDDED`, the default, keeps the
 envelope `{alg, dek, sub, iv, ct}` inside the payload; `DETACHED` writes the payload with a reference in
 its place, `{alg, dek, sub, ref}`, and the ciphertext with its IV, key id and subject in a store beside
 the events (`<prefix>detached_values` on PostgreSQL, a map in memory, one file per value under
@@ -328,6 +328,11 @@ the events (`<prefix>detached_values` on PostgreSQL, a map in memory, one file p
 is still encrypted, under the same key, so everything said above about keys, `Withheld`, audit and
 caching holds unchanged, and the copies of a value already in WAL, on a replica or in a backup are
 covered by the destroyed key exactly as before.
+
+The setting is named for what it moves, a `Shreddable` value, rather than for personal data in general.
+Personal data kept in a plain field, in a tag or in a subject id is not sealed, so no placement moves it;
+`PersonalDataPlacement` — the name an operator might reach for first — loses because `DETACHED` would then
+read as "the personal data is beside the event" when only the sealed values are.
 
 - **The storage does it, at its boundary, and nothing above it knows.** A storage detaches on `append`
   and `importEvents` and embeds again on every read (`query`, `getEventById`, a page), so an SPI payload

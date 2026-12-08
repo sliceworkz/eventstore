@@ -63,7 +63,7 @@ import org.sliceworkz.eventstore.stream.EventStreamId;
  * <p>
  * Wraps an {@link InMemoryEventStorage} delegate, persisting events and bookmarks to disk
  * as JSON files on every write. On startup, previously persisted files are loaded back into memory.
- * Values held beside the events ({@link PersonalDataPlacement#DETACHED}) go to a file each, written
+ * Values held beside the events ({@link ShreddableValuePlacement#DETACHED}) go to a file each, written
  * before the event file they belong to and deleted when their subject is erased; see
  * {@link FileDetachedValueStore}.
  */
@@ -79,7 +79,7 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 	private final JsonBookmarkCodec bookmarkCodec;
 	private final FileDetachedValueStore detachedValues;
 
-	InMemoryFsEventStorageImpl ( Path baseDirectory, String name, Limit limit, ShreddingCodec shreddingCodec, EventStoreObserver observer, PersonalDataPlacement personalDataPlacement ) {
+	InMemoryFsEventStorageImpl ( Path baseDirectory, String name, Limit limit, ShreddingCodec shreddingCodec, EventStoreObserver observer, ShreddableValuePlacement shreddableValuePlacement ) {
 		this.eventsDir = baseDirectory.resolve("events");
 		this.bookmarksDir = baseDirectory.resolve("bookmarks");
 		this.eventCodec = new JsonEventCodec();
@@ -100,7 +100,7 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 				.name(name)
 				.initialEvents(initialEvents)
 				.initialBookmarks(initialBookmarks)
-				.personalDataPlacement(personalDataPlacement)
+				.shreddableValuePlacement(shreddableValuePlacement)
 				.detachedValueStore(detachedValues)
 				// each event file is written under the delegate's monitor as the event is stored, its
 				// values already on disk, and in the form it is stored in
@@ -191,8 +191,8 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 	}
 
 	@Override
-	public PersonalDataPlacement personalDataPlacement ( ) {
-		return delegate.personalDataPlacement();
+	public ShreddableValuePlacement shreddableValuePlacement ( ) {
+		return delegate.shreddableValuePlacement();
 	}
 
 	@Override

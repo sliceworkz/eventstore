@@ -617,7 +617,7 @@ the repository root. Two things about measuring it that apply to any profile:
 
 `shredding-cost` and `shredding-cost-detached` are one corpus spec but for the payload profile
 (`SHREDDED` against `SHREDDED_DETACHED`, which writes through a storage set to
-`PersonalDataPlacement.DETACHED`, so the corpus is its own). Testcontainers PG18 and the in-memory
+`ShreddableValuePlacement.DETACHED`, so the corpus is its own). Testcontainers PG18 and the in-memory
 store, one thread, a first run — direction and magnitude, not published:
 
 | workload | inmem | postgres:18 |

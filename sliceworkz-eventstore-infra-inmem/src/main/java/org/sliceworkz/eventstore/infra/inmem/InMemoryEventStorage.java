@@ -29,7 +29,7 @@ import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore;
 import org.sliceworkz.eventstore.spi.EventStorage;
-import org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.spi.EventStorage.StoredEvent;
 
 /**
@@ -153,7 +153,7 @@ public interface InMemoryEventStorage {
 		private String name = "inmem-%s".formatted(System.identityHashCode(this)); // default unique name in case different objects are used
 		private List<StoredEvent> initialEvents = List.of();
 		private Map<String, Bookmark> initialBookmarks = Map.of();
-		private PersonalDataPlacement personalDataPlacement = PersonalDataPlacement.EMBEDDED;
+		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
 		private DetachedValueStore detachedValueStore;
 		private Consumer<List<StoredEvent>> storedEvents;
 
@@ -284,8 +284,8 @@ public interface InMemoryEventStorage {
 
 		/**
 		 * Where the ciphertext of a protected value appended or imported from now on is written: in the
-		 * event's payload ({@link PersonalDataPlacement#EMBEDDED}, the default), or beside the event
-		 * ({@link PersonalDataPlacement#DETACHED}), where an erasure deletes it.
+		 * event's payload ({@link ShreddableValuePlacement#EMBEDDED}, the default), or beside the event
+		 * ({@link ShreddableValuePlacement#DETACHED}), where an erasure deletes it.
 		 * <p>
 		 * The storage reads both forms whatever it is set to, as the PostgreSQL storage does, so the
 		 * setting can change between two runs of a storage that keeps its events (the file-backed one)
@@ -295,11 +295,11 @@ public interface InMemoryEventStorage {
 		 * @return this Builder instance for method chaining
 		 * @throws IllegalArgumentException if placement is null
 		 */
-		public Builder personalDataPlacement ( PersonalDataPlacement placement ) {
+		public Builder shreddableValuePlacement ( ShreddableValuePlacement placement ) {
 			if ( placement == null ) {
-				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for PersonalDataPlacement.EMBEDDED");
+				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.EMBEDDED");
 			}
-			this.personalDataPlacement = placement;
+			this.shreddableValuePlacement = placement;
 			return this;
 		}
 
@@ -373,7 +373,7 @@ public interface InMemoryEventStorage {
 		 */
 		public EventStorage build ( ) {
 			return new InMemoryEventStorageImpl(name, limit, initialEvents, initialBookmarks, shreddingCodec, observer,
-					personalDataPlacement,
+					shreddableValuePlacement,
 					detachedValueStore == null ? DetachedValueStore.inMemory() : detachedValueStore,
 					storedEvents == null ? events -> { } : storedEvents);
 		}

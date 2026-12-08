@@ -111,7 +111,7 @@ public interface ShreddingCodec extends AutoCloseable {
 	Unsealed open ( Sealed sealed );
 
 	/**
-	 * Judges a value stored {@linkplain org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED
+	 * Judges a value stored {@linkplain org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#DETACHED
 	 * detached} whose ciphertext the storage no longer holds.
 	 * <p>
 	 * A detached value's ciphertext lives beside the event, and erasure deletes it after destroying the

@@ -124,7 +124,7 @@ read, since it means the events were sealed against another store. Granting `DEL
 an erasure be made untraceable, and turn the deleted subject's events unreadable.
 
 The detached values table needs `DELETE`, and only for erasure: it holds the ciphertext of personal
-data kept beside its event (`PersonalDataPlacement.DETACHED`), and an erasure destroys the key first
+data kept beside its event (`ShreddableValuePlacement.DETACHED`), and an erasure destroys the key first
 and then deletes the subject's values. It needs no `UPDATE`: a value is written once, with its event,
 and never changed. A role that must not read personal data at all needs no privilege on it — except to
 report on it: `detachedValueAudit()` counts rows by subject, category and key, and a reporting role
@@ -295,7 +295,7 @@ the creates apply and the drops find nothing.
 ### Migrating a database to keep personal data detached
 
 `ENSURE` creates `<prefix>detached_values` on every start, whatever the setting, so switching an
-existing store to `.personalDataPlacement(PersonalDataPlacement.DETACHED)` needs nothing else. A
+existing store to `.shreddableValuePlacement(ShreddableValuePlacement.DETACHED)` needs nothing else. A
 `VALIDATE` or `NONE` deployment needs the table before it switches — a detaching storage refuses to
 start without it, naming the table:
 

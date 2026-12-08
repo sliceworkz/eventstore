@@ -23,7 +23,7 @@ import org.sliceworkz.eventstore.shredding.KeyId;
 /**
  * The ciphertext of one protected value, held by a storage beside the event it belongs to.
  * <p>
- * A storage set to {@link org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED}
+ * A storage set to {@link org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#DETACHED}
  * writes one of these per sealed value of an event it stores, and leaves the envelope's label and
  * {@link #ref()} in the payload. The key and the subject are repeated here so that an erasure finds the
  * values of a subject without reading an event, and so that what a storage holds can be told apart per

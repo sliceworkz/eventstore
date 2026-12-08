@@ -26,7 +26,7 @@ import org.sliceworkz.eventstore.serialization.json.DetachedValue;
 
 /**
  * Where an in-memory storage keeps the ciphertext it holds beside its events
- * ({@link org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED}).
+ * ({@link org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#DETACHED}).
  * <p>
  * Every method is called under the storage's monitor, in the order the storage needs them: the values of
  * an append are {@link #store stored} before the events are added to the log, so a value whose event

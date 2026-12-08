@@ -17,12 +17,12 @@
  */
 package org.sliceworkz.eventstore.testing.tck.stream;
 
-import org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.testing.StorageOptions;
 
 /**
  * Every scenario of {@link ShreddableEventDataTest}, against storages that hold the ciphertext beside
- * their events ({@link PersonalDataPlacement#DETACHED}). Nothing above the storage may see the
+ * their events ({@link ShreddableValuePlacement#DETACHED}). Nothing above the storage may see the
  * difference, so every one of them must hold unchanged: the round trip, the two-subject erasure, the
  * collections, the audit, the access limits. What is particular to the placement is in
  * {@link DetachedPersonalDataTest}.
@@ -31,7 +31,7 @@ public class DetachedShreddableEventDataTest extends ShreddableEventDataTest {
 
 	@Override
 	protected StorageOptions storageOptions ( ) {
-		return StorageOptions.defaults().withPersonalDataPlacement(PersonalDataPlacement.DETACHED);
+		return StorageOptions.defaults().withShreddableValuePlacement(ShreddableValuePlacement.DETACHED);
 	}
 
 }

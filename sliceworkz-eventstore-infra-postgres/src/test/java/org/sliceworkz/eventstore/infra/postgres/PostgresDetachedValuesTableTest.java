@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.sliceworkz.eventstore.infra.postgres.util.PostgresContainer;
 import org.sliceworkz.eventstore.spi.EventStorage;
-import org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.spi.EventStorageException;
 
 /**
@@ -58,7 +58,7 @@ public class PostgresDetachedValuesTableTest {
 		public void testEnsureCreatesTheTableWhateverTheSetting ( ) throws Exception {
 			DataSource dataSource = PostgresContainer.dataSource(image);
 			try ( EventStorage storage = builder("dv_ensure_", dataSource).ensureDatabase().build() ) {
-				assertEquals(PersonalDataPlacement.EMBEDDED, storage.personalDataPlacement());
+				assertEquals(ShreddableValuePlacement.EMBEDDED, storage.shreddableValuePlacement());
 				assertTrue(tableExists(dataSource, "dv_ensure_detached_values"));
 			} finally {
 				PostgresContainer.closeDataSource(image);
@@ -75,7 +75,7 @@ public class PostgresDetachedValuesTableTest {
 				for ( DatabaseInitMode mode : new DatabaseInitMode[] { DatabaseInitMode.VALIDATE, DatabaseInitMode.NONE } ) {
 					EventStorageException refused = assertThrows(EventStorageException.class, ( ) ->
 							builder("dv_missing_", dataSource).databaseInitMode(mode)
-									.personalDataPlacement(PersonalDataPlacement.DETACHED).build());
+									.shreddableValuePlacement(ShreddableValuePlacement.DETACHED).build());
 					assertTrue(refused.getMessage().contains("dv_missing_detached_values"), mode + ": " + refused.getMessage());
 				}
 
@@ -95,7 +95,7 @@ public class PostgresDetachedValuesTableTest {
 			DataSource dataSource = PostgresContainer.dataSource(image);
 			try {
 				EventStorage detaching = builder("dv_closed_", dataSource).ensureDatabase()
-						.personalDataPlacement(PersonalDataPlacement.DETACHED).build();
+						.shreddableValuePlacement(ShreddableValuePlacement.DETACHED).build();
 				detaching.close();
 				// the keys are already gone by the time this is asked; refusing says the erasure must be repeated
 				assertThrows(EventStorageException.class, ( ) -> detaching.eraseDetachedValues("customer", "alice-42", null));

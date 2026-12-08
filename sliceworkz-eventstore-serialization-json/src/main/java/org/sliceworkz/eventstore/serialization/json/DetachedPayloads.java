@@ -46,7 +46,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Moves the ciphertext of protected values between an event's payload and the storage beside it, for a
- * storage set to {@link org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED}.
+ * storage set to {@link org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#DETACHED}.
  * <p>
  * A sealed value is written into a payload as an envelope:
  * <pre>{@code

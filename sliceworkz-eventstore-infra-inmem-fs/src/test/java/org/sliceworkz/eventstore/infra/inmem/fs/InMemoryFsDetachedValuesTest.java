@@ -39,7 +39,7 @@ import org.sliceworkz.eventstore.shredding.DataSubject;
 import org.sliceworkz.eventstore.shredding.ErasureReason;
 import org.sliceworkz.eventstore.shredding.Shreddable;
 import org.sliceworkz.eventstore.shredding.SubjectErasureReport;
-import org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.stream.EventStreamId;
 
 /**
@@ -58,7 +58,7 @@ class InMemoryFsDetachedValuesTest {
 		return InMemoryFsEventStorage.newBuilder()
 				.directory(dir.resolve("store"))
 				.shredding(new InMemoryFsShreddingKeyStore(dir.resolve("keys")))
-				.personalDataPlacement(PersonalDataPlacement.DETACHED)
+				.shreddableValuePlacement(ShreddableValuePlacement.DETACHED)
 				.buildStore();
 	}
 

@@ -74,7 +74,7 @@ public class InMemoryFsBackend implements EventStoreBackend {
 		InMemoryFsEventStorage.Builder builder = InMemoryFsEventStorage.newBuilder()
 				.name(options.discriminator())
 				.directory(directory)
-				.personalDataPlacement(options.placement());
+				.shreddableValuePlacement(options.placement());
 		if ( options.resultLimit() != null ) {
 			builder.resultLimit(options.resultLimit());
 		}

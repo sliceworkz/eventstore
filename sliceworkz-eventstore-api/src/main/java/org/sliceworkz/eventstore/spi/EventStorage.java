@@ -482,13 +482,13 @@ public interface EventStorage extends AutoCloseable {
 	 * <p>
 	 * Only appends and imports follow it. A storage reads both forms whatever it is set to, so switching a
 	 * storage from one to the other needs no migration and a storage holding both is normal; see
-	 * {@link PersonalDataPlacement}. The default answers {@link PersonalDataPlacement#EMBEDDED}: a storage
+	 * {@link ShreddableValuePlacement}. The default answers {@link ShreddableValuePlacement#EMBEDDED}: a storage
 	 * written before detached values existed keeps every value in its payload, as it always has.
 	 *
 	 * @return where new values are written
 	 */
-	default PersonalDataPlacement personalDataPlacement ( ) {
-		return PersonalDataPlacement.EMBEDDED;
+	default ShreddableValuePlacement shreddableValuePlacement ( ) {
+		return ShreddableValuePlacement.EMBEDDED;
 	}
 
 	/**
@@ -501,7 +501,7 @@ public interface EventStorage extends AutoCloseable {
 	 * that destroyed the keys and stopped before this step, finds the values whatever the key store
 	 * reports the second time, and so does one whose key store cannot list what it destroyed. Deleting
 	 * is idempotent; a subject with nothing detached deletes nothing. Called whatever
-	 * {@link #personalDataPlacement()} is, since a storage set to embed may hold values detached before
+	 * {@link #shreddableValuePlacement()} is, since a storage set to embed may hold values detached before
 	 * it was.
 	 * <p>
 	 * The event payloads are never touched: an event whose detached value is deleted keeps its envelope's
@@ -522,7 +522,7 @@ public interface EventStorage extends AutoCloseable {
 	/**
 	 * What this storage holds beside its events, for a report: counts, never values.
 	 * <p>
-	 * Answered whatever {@link #personalDataPlacement()} is, since a storage set to embed may hold values
+	 * Answered whatever {@link #shreddableValuePlacement()} is, since a storage set to embed may hold values
 	 * detached before it was. A storage that has never detached a value answers an audit reporting
 	 * nothing.
 	 * <p>
@@ -535,7 +535,9 @@ public interface EventStorage extends AutoCloseable {
 	}
 
 	/**
-	 * Where a storage writes the ciphertext of a protected value.
+	 * Where a storage writes the ciphertext of a protected value: a {@code Shreddable} record component,
+	 * sealed under its subject's key. Only those values move; personal data kept in a plain field, a tag
+	 * or a subject id stays in the event whatever the placement.
 	 * <p>
 	 * Either way the value is encrypted under its subject's key, and either way destroying the key makes
 	 * it unreadable everywhere a copy of it went: WAL, replicas, backups, exports. What differs is what an
@@ -556,7 +558,7 @@ public interface EventStorage extends AutoCloseable {
 	 * key: the ciphertext moves, nothing is decrypted. A detached value whose ciphertext was deleted is
 	 * handed up as its label and reference only, and stored that way by any storage it is copied to.
 	 */
-	enum PersonalDataPlacement {
+	enum ShreddableValuePlacement {
 
 		/** The ciphertext is written into the event's payload. */
 		EMBEDDED,

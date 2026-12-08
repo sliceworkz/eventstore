@@ -46,7 +46,7 @@ import org.sliceworkz.eventstore.events.EventType;
  * is deliberate rather than a gap: raw mode is what the import and export paths use, and copying an
  * event between stores must move the ciphertext verbatim without needing the keys, the domain classes,
  * or the right to read the personal data at all. A storage holding the ciphertext beside the event
- * ({@link org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED}) hands it back in
+ * ({@link org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#DETACHED}) hands it back in
  * this same form; a value it no longer holds, because its subject was erased, comes back as
  * {@code alg}, {@code dek}, {@code sub} and a {@code ref}, with no {@code iv} or {@code ct}.
  *

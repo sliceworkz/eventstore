@@ -1322,10 +1322,11 @@ audit.** It holds the reasons and the rejected alternatives. The rules:
   ciphertext only: move the keys too.
 - A component that was a plain field when its events were written cannot be read as a `Shreddable`;
   migrate with `EventStoreImporter.transform` or a `@LegacyEvent` upcaster.
-- **Where the ciphertext is kept is a storage setting, `PersonalDataPlacement`**: `EMBEDDED` (default,
+- **Where the ciphertext is kept is a storage setting, `ShreddableValuePlacement`**: `EMBEDDED` (default,
   the envelope `{alg, dek, sub, iv, ct}` in the payload) or `DETACHED` (`{alg, dek, sub, ref}` in the
   payload, the ciphertext beside the event: `<prefix>detached_values`, a map in memory, files under
-  `detached-values/`). Still encrypted under the same key; keys and values in separate tables.
+  `detached-values/`). Still encrypted under the same key; keys and values in separate tables. It governs
+  `Shreddable` values only: personal data in a plain field, a tag or a subject id stays in the event.
 - **The storage converts at its boundary**: it detaches on `append`/`importEvents` and embeds on every
   read, so SPI payloads are always the embedded form and nothing above the storage knows.
   `DetachedPayloads` (serialization-json) is the one place that knows both forms. **The setting decides
@@ -1399,7 +1400,7 @@ and covers **all five in-tree storages**: `inmem`, `inmem-fs`, `postgres:16`, `p
   not support it. Capabilities: `IMPORT`, `TABLE_PREFIX`, `RESULT_LIMIT`, `RAW_STORAGE_ACCESS`, `LEASE`,
   `REOPEN` (`reopenEventStorage`: the same data opened again under other `StorageOptions`, for a store
   switched between settings). The `supports()` default answers true for the first three and false for
-  the rest. `StorageOptions.withPersonalDataPlacement(...)` asks for a detaching storage.
+  the rest. `StorageOptions.withShreddableValuePlacement(...)` asks for a detaching storage.
 - `@ForEachBackend(excludingBackends = "inmem-fs")` opts a backend out **for cost, not capability** —
   reported as skipped, so the gap stays visible. Not allowed inside the TCK: a compliance scenario
   that skips a backend proves nothing about it, so use `requires` there instead. **Nothing in the

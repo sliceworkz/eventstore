@@ -36,7 +36,7 @@ import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingCodec;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore;
 import org.sliceworkz.eventstore.spi.EventStorage;
-import org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement;
+import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.spi.EventStorageException;
 
 import com.zaxxer.hikari.HikariDataSource;
@@ -337,7 +337,7 @@ public interface PostgresEventStorage extends EventStorage {
 		private Duration notificationStartupTimeout = DEFAULT_NOTIFICATION_STARTUP_TIMEOUT;
 		private Duration lockTimeout = DEFAULT_LOCK_TIMEOUT;
 		private Duration notificationProbeInterval = DEFAULT_NOTIFICATION_PROBE_INTERVAL;
-		private PersonalDataPlacement personalDataPlacement = PersonalDataPlacement.EMBEDDED;
+		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
 		private Limit limit = Limit.none();
 		private EventStoreObserver observer = EventStoreObserver.NOOP;
 		private MetricsTrackerFactory poolMetrics;
@@ -645,9 +645,9 @@ public interface PostgresEventStorage extends EventStorage {
 
 		/**
 		 * Where the ciphertext of a protected value appended or imported from now on is written: in the
-		 * event's payload ({@link PersonalDataPlacement#EMBEDDED}, the default), or beside the event in
+		 * event's payload ({@link ShreddableValuePlacement#EMBEDDED}, the default), or beside the event in
 		 * {@code <prefix>detached_values}, inserted by the same statement as the event
-		 * ({@link PersonalDataPlacement#DETACHED}). An erasure deletes a detached value after destroying
+		 * ({@link ShreddableValuePlacement#DETACHED}). An erasure deletes a detached value after destroying
 		 * its key, so its ciphertext is gone from the database too, not only unreadable; a read of a page
 		 * holding detached values costs one lookup on that table.
 		 * <p>
@@ -658,7 +658,7 @@ public interface PostgresEventStorage extends EventStorage {
 		 * <pre>{@code
 		 * EventStorage storage = PostgresEventStorage.newBuilder()
 		 *     .shredding()
-		 *     .personalDataPlacement(PersonalDataPlacement.DETACHED)
+		 *     .shreddableValuePlacement(ShreddableValuePlacement.DETACHED)
 		 *     .build();
 		 * }</pre>
 		 *
@@ -666,11 +666,11 @@ public interface PostgresEventStorage extends EventStorage {
 		 * @return this Builder for method chaining
 		 * @throws IllegalArgumentException if placement is null
 		 */
-		public Builder personalDataPlacement ( PersonalDataPlacement placement ) {
+		public Builder shreddableValuePlacement ( ShreddableValuePlacement placement ) {
 			if ( placement == null ) {
-				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for PersonalDataPlacement.EMBEDDED");
+				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.EMBEDDED");
 			}
-			this.personalDataPlacement = placement;
+			this.shreddableValuePlacement = placement;
 			return this;
 		}
 
@@ -945,7 +945,7 @@ public interface PostgresEventStorage extends EventStorage {
 					: new PostgresLegacyEventStorageImpl(name, dataSource, monitoringDataSource, limit, prefix, createdDataSources, observer, codec);
 
 
-				result.lockTimeout(lockTimeout).notificationProbeInterval(notificationProbeInterval).personalDataPlacement(personalDataPlacement);
+				result.lockTimeout(lockTimeout).notificationProbeInterval(notificationProbeInterval).shreddableValuePlacement(shreddableValuePlacement);
 
 				// the setter folds the deprecated spelling into RECREATE, so this is every mode there is
 				switch ( databaseInitMode ) {

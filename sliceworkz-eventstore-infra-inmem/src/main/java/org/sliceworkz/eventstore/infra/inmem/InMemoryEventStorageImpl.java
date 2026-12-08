@@ -171,7 +171,7 @@ class InMemoryEventStorageImpl implements EventStorage {
 	// reports its operations to the same observer. This backend notifies in-process: it has no channels.
 	private final EventStoreObserver observer;
 	// Where new values are written; reads handle both forms whatever this is
-	private final PersonalDataPlacement personalDataPlacement;
+	private final ShreddableValuePlacement shreddableValuePlacement;
 	// The ciphertext held beside the events, used under this storage's monitor only
 	private final DetachedValueStore detachedValues;
 	// Told of each batch as stored, under the monitor: how the file-backed storage persists it
@@ -211,7 +211,7 @@ class InMemoryEventStorageImpl implements EventStorage {
 	 * @see InMemoryEventStorage.Builder#build()
 	 */
 	InMemoryEventStorageImpl ( String name, Limit absoluteLimit, List<StoredEvent> initialEvents, Map<String, Bookmark> initialBookmarks, ShreddingCodec shreddingCodec, EventStoreObserver observer ) {
-		this(name, absoluteLimit, initialEvents, initialBookmarks, shreddingCodec, observer, PersonalDataPlacement.EMBEDDED, DetachedValueStore.inMemory(), events -> { });
+		this(name, absoluteLimit, initialEvents, initialBookmarks, shreddingCodec, observer, ShreddableValuePlacement.EMBEDDED, DetachedValueStore.inMemory(), events -> { });
 	}
 
 	/**
@@ -224,15 +224,15 @@ class InMemoryEventStorageImpl implements EventStorage {
 	 * @param initialBookmarks bookmarks to preload, by reader
 	 * @param shreddingCodec seals and unseals protected values, or null for a storage without shredding
 	 * @param observer what this storage, and a store built on it, report to
-	 * @param personalDataPlacement where the ciphertext of a value appended or imported is written
+	 * @param shreddableValuePlacement where the ciphertext of a value appended or imported is written
 	 * @param detachedValues where the ciphertext held beside the events is kept
 	 * @param storedEvents told of every batch as stored, under the monitor
 	 * @throws IllegalArgumentException if name is null or blank
 	 * @see InMemoryEventStorage.Builder#build()
 	 */
 	InMemoryEventStorageImpl ( String name, Limit absoluteLimit, List<StoredEvent> initialEvents, Map<String, Bookmark> initialBookmarks, ShreddingCodec shreddingCodec, EventStoreObserver observer,
-			PersonalDataPlacement personalDataPlacement, DetachedValueStore detachedValues, Consumer<List<StoredEvent>> storedEvents ) {
-		this.personalDataPlacement = personalDataPlacement;
+			ShreddableValuePlacement shreddableValuePlacement, DetachedValueStore detachedValues, Consumer<List<StoredEvent>> storedEvents ) {
+		this.shreddableValuePlacement = shreddableValuePlacement;
 		this.detachedValues = detachedValues;
 		this.storedEvents = storedEvents;
 		if ( name == null || "".equals(name.strip())) {
@@ -559,7 +559,7 @@ class InMemoryEventStorageImpl implements EventStorage {
 		// before the event lands, in the same step under the monitor, so no reader ever sees an event
 		// whose value is missing
 		List<EventToStore> toLog = events;
-		if ( personalDataPlacement == PersonalDataPlacement.DETACHED ) {
+		if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
 			List<DetachedValue> values = new ArrayList<>();
 			toLog = new ArrayList<>(events.size());
 			for ( EventToStore event : events ) {
@@ -683,7 +683,7 @@ class InMemoryEventStorageImpl implements EventStorage {
 		// The values first, as for an append; an imported event arrives embedded, whichever form its source
 		// stored it in, and is written in this storage's own
 		List<EventToImport> toLog = toInsert;
-		if ( personalDataPlacement == PersonalDataPlacement.DETACHED ) {
+		if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
 			List<DetachedValue> values = new ArrayList<>();
 			toLog = new ArrayList<>(toInsert.size());
 			for ( EventToImport event : toInsert ) {
@@ -738,8 +738,8 @@ class InMemoryEventStorageImpl implements EventStorage {
 	}
 
 	@Override
-	public PersonalDataPlacement personalDataPlacement ( ) {
-		return personalDataPlacement;
+	public ShreddableValuePlacement shreddableValuePlacement ( ) {
+		return shreddableValuePlacement;
 	}
 
 	/**
@@ -778,7 +778,7 @@ class InMemoryEventStorageImpl implements EventStorage {
 	@Override
 	public synchronized long eraseDetachedValues ( String subjectType, String subjectId, String category ) {
 		if ( closed.get() ) {
-			if ( personalDataPlacement == PersonalDataPlacement.DETACHED ) {
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
 				checkNotClosed();
 			}
 			return 0;

@@ -23,7 +23,7 @@ import java.util.Map;
 
 /**
  * What a storage holds beside its events, for a report: the values it keeps detached
- * ({@link org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED}), counted, and never
+ * ({@link org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#DETACHED}), counted, and never
  * handed out.
  * <p>
  * The counterpart of {@link ShreddingAudit} on the other side of the erasure. A key store says which keys

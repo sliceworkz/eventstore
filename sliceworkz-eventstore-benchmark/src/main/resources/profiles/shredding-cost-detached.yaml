@@ -1,7 +1,7 @@
 name: shredding-cost-detached
 description: >
   shredding-cost, written to a storage that keeps personal data detached: the ciphertext of every
-  sealed value in a table beside its event (PersonalDataPlacement.DETACHED), the payload holding a
+  sealed value in a table beside its event (ShreddableValuePlacement.DETACHED), the payload holding a
   reference in its place. The same corpus spec but for that, the same workloads, the same targets --
   so the pair of runs measures what the placement costs and nothing else.
 

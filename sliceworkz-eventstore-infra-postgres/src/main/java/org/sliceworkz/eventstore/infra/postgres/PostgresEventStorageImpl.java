@@ -606,26 +606,26 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 	/** see {@link #lockTimeout(Duration)} */
 	private volatile Duration lockTimeout = PostgresEventStorage.Builder.DEFAULT_LOCK_TIMEOUT;
 
-	/** see {@link #personalDataPlacement(PersonalDataPlacement)} */
-	private volatile PersonalDataPlacement personalDataPlacement = PersonalDataPlacement.EMBEDDED;
+	/** see {@link #shreddableValuePlacement(ShreddableValuePlacement)} */
+	private volatile ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
 
 	/**
 	 * Where the ciphertext of a protected value appended or imported is written: in the payload, or in
 	 * {@code <prefix>detached_values}, by the statement that writes the event. Reads handle both forms
-	 * whatever this is. Set by {@link PostgresEventStorage.Builder#personalDataPlacement}, which is the
+	 * whatever this is. Set by {@link PostgresEventStorage.Builder#shreddableValuePlacement}, which is the
 	 * public spelling, before {@link #start(Duration)}.
 	 *
-	 * @param placement where new values are written; {@code null} restores {@link PersonalDataPlacement#EMBEDDED}
+	 * @param placement where new values are written; {@code null} restores {@link ShreddableValuePlacement#EMBEDDED}
 	 * @return this instance for method chaining
 	 */
-	PostgresEventStorageImpl personalDataPlacement ( PersonalDataPlacement placement ) {
-		this.personalDataPlacement = placement == null ? PersonalDataPlacement.EMBEDDED : placement;
+	PostgresEventStorageImpl shreddableValuePlacement ( ShreddableValuePlacement placement ) {
+		this.shreddableValuePlacement = placement == null ? ShreddableValuePlacement.EMBEDDED : placement;
 		return this;
 	}
 
 	@Override
-	public PersonalDataPlacement personalDataPlacement ( ) {
-		return personalDataPlacement;
+	public ShreddableValuePlacement shreddableValuePlacement ( ) {
+		return shreddableValuePlacement;
 	}
 
 	/** see {@link #notificationProbeInterval(Duration)} */
@@ -927,7 +927,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 
 			// The table holding ciphertext beside the events, required only where values are written to
 			// it: a deployment that embeds and never ran ENSURE since the table existed keeps validating
-			if ( personalDataPlacement == PersonalDataPlacement.DETACHED ) {
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
 				checkDetachedValuesTable(readConnection);
 				checkIndex(readConnection, prefix + "idx_detached_values_subject");
 			}
@@ -1535,7 +1535,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 		// with monitors and leave every check waiting for a connection none of them will release
 		try {
 			verifyClusterIsAheadOfHistory();
-			if ( personalDataPlacement == PersonalDataPlacement.DETACHED ) {
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
 				requireDetachedValuesTable();
 			}
 		} catch ( RuntimeException e ) {
@@ -2709,7 +2709,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 			// handed back keep the payload they were given, ciphertext embedded.
 			List<EventToStore> toWrite = events;
 			List<DetachedValue> detachedValues = new ArrayList<>();
-			if ( personalDataPlacement == PersonalDataPlacement.DETACHED ) {
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
 				toWrite = new ArrayList<>(events.size());
 				for ( EventToStore event : events ) {
 					DetachedEvent detached = DetachedPayloads.detach(event);
@@ -3149,7 +3149,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 		for ( EventToImport importedEvent : chunk ) {
 			byId.put(normalizedId(importedEvent.id()), importedEvent);
 			EventToImport event = importedEvent;
-			if ( personalDataPlacement == PersonalDataPlacement.DETACHED ) {
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
 				DetachedImport detached = DetachedPayloads.detach(importedEvent);
 				event = detached.event();
 				if ( !detached.values().isEmpty() ) {
@@ -3719,7 +3719,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 	@Override
 	public long eraseDetachedValues ( String subjectType, String subjectId, String category ) {
 		if ( stopped.get() ) {
-			if ( personalDataPlacement == PersonalDataPlacement.DETACHED ) {
+			if ( shreddableValuePlacement == ShreddableValuePlacement.DETACHED ) {
 				checkNotClosed();
 			}
 			return 0;
@@ -3737,7 +3737,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 				return stmt.executeUpdate();
 			}
 		} catch ( SQLException e ) {
-			if ( isUndefinedTable(e) && personalDataPlacement == PersonalDataPlacement.EMBEDDED ) {
+			if ( isUndefinedTable(e) && shreddableValuePlacement == ShreddableValuePlacement.EMBEDDED ) {
 				return 0; // never created here: nothing was ever detached
 			}
 			throw new EventStorageException("failed to delete the detached values of subject %s/%s".formatted(subjectType, subjectId), e);

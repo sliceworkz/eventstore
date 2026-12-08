@@ -39,7 +39,7 @@ public class InMemoryBackend implements EventStoreBackend {
 	@Override
 	public EventStorage createEventStorage ( StorageOptions options ) {
 		InMemoryEventStorage.Builder builder = InMemoryEventStorage.newBuilder().name(storeName(options))
-				.personalDataPlacement(options.placement());
+				.shreddableValuePlacement(options.placement());
 		if ( options.resultLimit() != null ) {
 			builder.resultLimit(options.resultLimit());
 		}

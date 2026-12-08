@@ -59,7 +59,7 @@ import tools.jackson.databind.module.SimpleModule;
  * decides how to render the gap.
  * <p>
  * A value written to a storage that holds ciphertext beside its events
- * ({@link org.sliceworkz.eventstore.spi.EventStorage.PersonalDataPlacement#DETACHED}) is always written
+ * ({@link org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#DETACHED}) is always written
  * here in the form above; the storage takes the ciphertext out, and hands every value it still holds back
  * in this form. An envelope that arrives with a {@code ref} and no {@code ct} is one whose ciphertext is
  * no longer held, and is judged by its key through {@link ShreddingCodec#openWithoutCiphertext}: shredded
@@ -96,7 +96,7 @@ public final class ShreddableModule extends SimpleModule {
 	private static final String FIELD_IV = "iv";
 	private static final String FIELD_CIPHERTEXT = "ct";
 	// the reference a detached value leaves in its envelope, in place of iv and ct; see
-	// EventStorage.PersonalDataPlacement.DETACHED
+	// EventStorage.ShreddableValuePlacement.DETACHED
 	private static final String FIELD_REF = "ref";
 
 	/**

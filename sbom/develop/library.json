@@ -4,7 +4,7 @@
   "serialNumber" : "urn:uuid:65457fdd-8756-366f-9c78-e8c5c6e035d3",
   "version" : 1,
   "metadata" : {
-    "timestamp" : "2026-12-07T10:03:10Z",
+    "timestamp" : "2026-12-08T12:20:59Z",
     "lifecycles" : [
       {
         "phase" : "build"
@@ -957,6 +957,7 @@
       "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.16.0-SNAPSHOT?type=jar",
       "dependsOn" : [
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.0-SNAPSHOT?type=jar",
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
         "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
         "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar"
@@ -968,6 +969,7 @@
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
         "pkg:maven/com.github.f4b6a3/uuid-creator@6.1.1?type=jar",
         "pkg:maven/org.postgresql/postgresql@42.7.15?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.0-SNAPSHOT?type=jar",
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
         "pkg:maven/com.zaxxer/HikariCP@7.1.0?type=jar",
         "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",

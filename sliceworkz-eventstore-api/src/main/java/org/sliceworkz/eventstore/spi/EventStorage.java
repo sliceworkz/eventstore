@@ -1008,6 +1008,39 @@ public interface EventStorage extends AutoCloseable {
 	}
 
 	/**
+	 * Requests — or renews — several leases in one call: what a contender holding or contending for
+	 * many leases (one per processor it deploys) does every heartbeat. Each request is answered
+	 * exactly as {@link #requestLease(LeaseRequest)} would answer it alone, and the answers come back
+	 * in the order of the requests.
+	 * <p>
+	 * What a backend gains by overriding it is the round trip: a contender renewing N leases makes one
+	 * call holding one connection, where N calls made at once would take N connections from a pool
+	 * the application shares, and N calls made one after the other would each wait on the last. The
+	 * default does the latter — it asks {@link #requestLease(LeaseRequest)} once per request, in order
+	 * — so a backend written before this method answers it correctly, only slower.
+	 * <p>
+	 * A batch is answered whole or not at all: a failure on any request fails the call, and a backend
+	 * that writes the batch in one transaction stores none of it. A caller treats a failed batch as no
+	 * answer for every lease in it, which is what it is.
+	 *
+	 * @param requests the lease requests, each naming a different lease (must not be null; may be
+	 *                 empty, which asks nothing and answers an empty list)
+	 * @return one response per request, in the order of the requests, never null
+	 * @throws IllegalArgumentException if a request is null, or two requests name the same lease
+	 * @throws EventStorageException if an error occurs while reading or writing a lease
+	 * @throws UnsupportedOperationException if this storage implementation does not support leases
+	 * @see #requestLease(LeaseRequest)
+	 */
+	default List<LeaseResponse> requestLeases ( List<LeaseRequest> requests ) {
+		LeaseRequest.requireDistinctLeases(requests);
+		List<LeaseResponse> responses = new java.util.ArrayList<>(requests.size());
+		for ( LeaseRequest request : requests ) {
+			responses.add(requestLease(request));
+		}
+		return List.copyOf(responses);
+	}
+
+	/**
 	 * Releases a lease held by the given owner, so the next {@link #requestLease(LeaseRequest)} by
 	 * any contender acquires it immediately instead of waiting out the time-to-live. The owner's
 	 * contender registration is withdrawn as well.
@@ -1077,6 +1110,30 @@ public interface EventStorage extends AutoCloseable {
 			}
 			if ( ttl.isNegative() || ttl.isZero() ) {
 				throw new IllegalArgumentException("ttl must be positive, but was " + ttl);
+			}
+		}
+
+		/**
+		 * Checks a batch for {@link EventStorage#requestLeases(List)}: no null list, no null request,
+		 * and no lease named twice. Two requests for one lease in one batch could only be answered by
+		 * picking an order between them, and the second would renew what the first just acquired — so a
+		 * batch naming a lease twice is a mistake of the caller, refused before anything is asked.
+		 *
+		 * @param requests the batch to check
+		 * @throws IllegalArgumentException when the batch is null, holds a null, or names a lease twice
+		 */
+		public static void requireDistinctLeases ( List<LeaseRequest> requests ) {
+			if ( requests == null ) {
+				throw new IllegalArgumentException("lease requests must not be null");
+			}
+			java.util.Set<String> names = new java.util.HashSet<>();
+			for ( LeaseRequest request : requests ) {
+				if ( request == null ) {
+					throw new IllegalArgumentException("lease request must not be null");
+				}
+				if ( !names.add(request.leaseName()) ) {
+					throw new IllegalArgumentException("lease '%s' is requested twice in one batch".formatted(request.leaseName()));
+				}
 			}
 		}
 

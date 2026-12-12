@@ -965,6 +965,21 @@ class InMemoryEventStorageImpl implements EventStorage {
 		return new LeaseResponse(status, fencingToken, request.owner());
 	}
 
+	/*
+	 * One monitor for the whole batch, so the batch is one step against every other lease call, as it is
+	 * one transaction on Postgres. Checked whole before anything is asked: a refused batch changes nothing.
+	 */
+	@Override
+	public synchronized List<LeaseResponse> requestLeases ( List<LeaseRequest> requests ) {
+		checkNotClosed();
+		LeaseRequest.requireDistinctLeases(requests);
+		List<LeaseResponse> responses = new ArrayList<>(requests.size());
+		for ( LeaseRequest request : requests ) {
+			responses.add(requestLease(request));
+		}
+		return List.copyOf(responses);
+	}
+
 	@Override
 	public synchronized void releaseLease ( String leaseName, String owner ) {
 		checkNotClosed();

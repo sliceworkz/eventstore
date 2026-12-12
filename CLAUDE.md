@@ -817,6 +817,19 @@ whose SPI methods default to throwing cannot be claimed by accident):
   `now()` in SQL only. `checkDatabase()` validates both tables, so `VALIDATE`/`NONE` deployments
   notice an un-migrated database; the postgres module README's privilege table carries the grants (the
   leases table needs no `DELETE` — releases update; contender rows are pruned, so that table does)
+- **`requestLeases(List<LeaseRequest>)` asks for several leases in one call**, each answered exactly
+  as `requestLease` would answer it alone, the answers in the order of the requests. A contender
+  holding many leases (one per partition of a partitioned automation) then costs one connection and
+  one round of statements per heartbeat instead of one per lease, which is what keeps an elector's
+  concurrent requests from draining a pool. A batch naming a lease twice, or holding a null, is
+  `IllegalArgumentException` with nothing written (`LeaseRequest.requireDistinctLeases`, shared by
+  every backend). Whole or nothing: a failure answers none of the batch. The default loops over
+  `requestLease`, so a backend predating it keeps working. Postgres runs the batch in one transaction,
+  taking the per-lease advisory locks in lock-key order so two batches in opposite orders cannot
+  deadlock; the cost is that one lease's lock held by a stalled session holds the whole batch, up to
+  `lockTimeout`, and fails every lease in it. The alternative — one transaction per lease on one
+  connection — loses because the batch is then no longer one answer, and a caller must handle half
+  of its leases renewed. `LeaseBatchTest` (TCK) and `RequestLeasesDefaultTest` pin it
 - `LeaseTest` in the TCK pins the state machine per backend: acquire/renew/expire/release, the
   step-down protocol and its lapse with a dead contender, fencing monotonicity across takeovers and
   releases, independence of distinct leases, post-close behaviour — and, load-bearing above all,

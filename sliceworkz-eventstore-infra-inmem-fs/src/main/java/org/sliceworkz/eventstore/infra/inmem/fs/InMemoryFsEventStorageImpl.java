@@ -285,6 +285,11 @@ class InMemoryFsEventStorageImpl implements EventStorage {
 	}
 
 	@Override
+	public List<LeaseResponse> requestLeases ( List<LeaseRequest> requests ) {
+		return delegate.requestLeases(requests);
+	}
+
+	@Override
 	public void releaseLease ( String leaseName, String owner ) {
 		delegate.releaseLease(leaseName, owner);
 	}

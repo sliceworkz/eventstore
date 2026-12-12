@@ -4660,7 +4660,87 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 		if ( request == null ) {
 			throw new IllegalArgumentException("lease request must not be null");
 		}
+		try ( Connection connection = dataSource.getConnection() ) {
+			try {
+				connection.setAutoCommit(false);
+				LeaseResponse response = requestLeaseIn(connection, request);
+				connection.commit();
+				return response;
 
+			} catch (SQLException e) {
+				try {
+					connection.rollback();
+				} catch (SQLException rollbackEx) {
+					e.addSuppressed(rollbackEx);
+				}
+				if ( isLockTimeout(e) ) {
+					throw new EventStorageException(lockTimedOut(
+							"lease request for '%s' by '%s'".formatted(request.leaseName(), request.owner()), "the lease's lock"), e);
+				}
+				throw new EventStorageException("Failed to request lease '%s' for owner '%s'".formatted(request.leaseName(), request.owner()), e);
+			}
+		} catch (SQLException e) {
+			throw new EventStorageException("Failed to close connection", e);
+		}
+	}
+
+	/*
+	 * Every request of the batch in one transaction on one connection: a contender renewing N leases
+	 * takes one pooled connection for one commit, where N calls at once would take N connections from a
+	 * pool the application's commands share. Each lease still takes its own advisory lock, and they are
+	 * taken in the order of their keys whatever the order of the batch, so two contenders batching an
+	 * overlapping set of leases always lock them in the same order and can wait on each other, never
+	 * deadlock. The locks are held to the commit, which is what one transaction costs: the per-lease
+	 * statements are milliseconds, and the batch's lease writes are the whole of the transaction. The
+	 * answers are put back in the order of the requests.
+	 */
+	@Override
+	public List<LeaseResponse> requestLeases ( List<LeaseRequest> requests ) {
+		checkNotClosed();
+		LeaseRequest.requireDistinctLeases(requests);
+		if ( requests.isEmpty() ) {
+			return List.of();
+		}
+		List<Integer> lockOrder = new ArrayList<>(requests.size());
+		for ( int i = 0; i < requests.size(); i++ ) {
+			lockOrder.add(i);
+		}
+		lockOrder.sort(java.util.Comparator.comparingLong((Integer i) -> leaseLockKey(requests.get(i).leaseName()))
+				.thenComparing(i -> requests.get(i).leaseName()));
+
+		try ( Connection connection = dataSource.getConnection() ) {
+			try {
+				connection.setAutoCommit(false);
+				LeaseResponse[] responses = new LeaseResponse[requests.size()];
+				for ( int i : lockOrder ) {
+					responses[i] = requestLeaseIn(connection, requests.get(i));
+				}
+				connection.commit();
+				return List.of(responses);
+
+			} catch (SQLException e) {
+				try {
+					connection.rollback();
+				} catch (SQLException rollbackEx) {
+					e.addSuppressed(rollbackEx);
+				}
+				if ( isLockTimeout(e) ) {
+					throw new EventStorageException(lockTimedOut(
+							"lease requests for %d leases".formatted(requests.size()), "a lease's lock"), e);
+				}
+				throw new EventStorageException("Failed to request %d leases".formatted(requests.size()), e);
+			}
+		} catch (SQLException e) {
+			throw new EventStorageException("Failed to close connection", e);
+		}
+	}
+
+	/**
+	 * One lease request inside the transaction open on {@code connection}: the lease's advisory lock,
+	 * the contender upsert, the acquire-or-renew upsert and the contender check. Neither commits nor
+	 * rolls back; the caller owns the transaction, so one request and a batch go through the same code.
+	 */
+	private LeaseResponse requestLeaseIn ( Connection connection, LeaseRequest request ) throws SQLException {
 		String registerContender = """
 			INSERT INTO %slease_contenders (lease_name, contender, priority, ttl_millis, heartbeat_at)
 			VALUES (?, ?, ?, ?, now())
@@ -4722,85 +4802,64 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 			) AS waiting
 		""".formatted(prefix);
 
-		try ( Connection connection = dataSource.getConnection() ) {
-			try {
-				connection.setAutoCommit(false);
+		acquireAdvisoryLock(connection, ACQUIRE_LEASE_LOCK, leaseLockKey(request.leaseName()));
 
-				acquireAdvisoryLock(connection, ACQUIRE_LEASE_LOCK, leaseLockKey(request.leaseName()));
-
-				try ( PreparedStatement stmt = connection.prepareStatement(registerContender) ) {
-					stmt.setString(1, request.leaseName());
-					stmt.setString(2, request.owner());
-					stmt.setLong(3, request.priority());
-					stmt.setLong(4, request.ttl().toMillis());
-					stmt.executeUpdate();
-				}
-
-				try ( PreparedStatement stmt = connection.prepareStatement(pruneContenders) ) {
-					stmt.setString(1, request.leaseName());
-					stmt.executeUpdate();
-				}
-
-				Long ownFencingToken = null;
-				try ( PreparedStatement stmt = connection.prepareStatement(acquireOrRenew) ) {
-					stmt.setString(1, request.leaseName());
-					stmt.setString(2, request.owner());
-					stmt.setLong(3, request.priority());
-					stmt.setLong(4, request.ttl().toMillis());
-					try ( ResultSet rs = stmt.executeQuery() ) {
-						if ( rs.next() ) {
-							ownFencingToken = rs.getLong("fencing_token");
-						}
-					}
-				}
-
-				LeaseResponse response;
-				if ( ownFencingToken == null ) {
-					// filtered out by the WHERE: another owner holds a live lease. Read it for the
-					// response — under the advisory lock nothing about this lease can change between
-					// the two statements
-					try ( PreparedStatement stmt = connection.prepareStatement(readHolder) ) {
-						stmt.setString(1, request.leaseName());
-						try ( ResultSet rs = stmt.executeQuery() ) {
-							if ( !rs.next() ) {
-								throw new EventStorageException("lease '%s' vanished between check and read; this cannot happen under the per-lease advisory lock".formatted(request.leaseName()));
-							}
-							response = new LeaseResponse(LeaseStatus.STANDBY, rs.getLong("fencing_token"), rs.getString("lease_owner"));
-						}
-					}
-				} else {
-					boolean stepDownRequested;
-					try ( PreparedStatement stmt = connection.prepareStatement(liveHigherPriorityContender) ) {
-						stmt.setString(1, request.leaseName());
-						stmt.setString(2, request.owner());
-						stmt.setLong(3, request.priority());
-						try ( ResultSet rs = stmt.executeQuery() ) {
-							rs.next();
-							stepDownRequested = rs.getBoolean("waiting");
-						}
-					}
-					LeaseStatus status = stepDownRequested ? LeaseStatus.LEADER_STEP_DOWN_REQUESTED : LeaseStatus.LEADER;
-					response = new LeaseResponse(status, ownFencingToken, request.owner());
-				}
-
-				connection.commit();
-				return response;
-
-			} catch (SQLException e) {
-				try {
-					connection.rollback();
-				} catch (SQLException rollbackEx) {
-					e.addSuppressed(rollbackEx);
-				}
-				if ( isLockTimeout(e) ) {
-					throw new EventStorageException(lockTimedOut(
-							"lease request for '%s' by '%s'".formatted(request.leaseName(), request.owner()), "the lease's lock"), e);
-				}
-				throw new EventStorageException("Failed to request lease '%s' for owner '%s'".formatted(request.leaseName(), request.owner()), e);
-			}
-		} catch (SQLException e) {
-			throw new EventStorageException("Failed to close connection", e);
+		try ( PreparedStatement stmt = connection.prepareStatement(registerContender) ) {
+			stmt.setString(1, request.leaseName());
+			stmt.setString(2, request.owner());
+			stmt.setLong(3, request.priority());
+			stmt.setLong(4, request.ttl().toMillis());
+			stmt.executeUpdate();
 		}
+
+		try ( PreparedStatement stmt = connection.prepareStatement(pruneContenders) ) {
+			stmt.setString(1, request.leaseName());
+			stmt.executeUpdate();
+		}
+
+		Long ownFencingToken = null;
+		try ( PreparedStatement stmt = connection.prepareStatement(acquireOrRenew) ) {
+			stmt.setString(1, request.leaseName());
+			stmt.setString(2, request.owner());
+			stmt.setLong(3, request.priority());
+			stmt.setLong(4, request.ttl().toMillis());
+			try ( ResultSet rs = stmt.executeQuery() ) {
+				if ( rs.next() ) {
+					ownFencingToken = rs.getLong("fencing_token");
+				}
+			}
+		}
+
+		LeaseResponse response;
+		if ( ownFencingToken == null ) {
+			// filtered out by the WHERE: another owner holds a live lease. Read it for the
+			// response — under the advisory lock nothing about this lease can change between
+			// the two statements
+			try ( PreparedStatement stmt = connection.prepareStatement(readHolder) ) {
+				stmt.setString(1, request.leaseName());
+				try ( ResultSet rs = stmt.executeQuery() ) {
+					if ( !rs.next() ) {
+						throw new EventStorageException("lease '%s' vanished between check and read; this cannot happen under the per-lease advisory lock".formatted(request.leaseName()));
+					}
+					response = new LeaseResponse(LeaseStatus.STANDBY, rs.getLong("fencing_token"), rs.getString("lease_owner"));
+				}
+			}
+		} else {
+			boolean stepDownRequested;
+			try ( PreparedStatement stmt = connection.prepareStatement(liveHigherPriorityContender) ) {
+				stmt.setString(1, request.leaseName());
+				stmt.setString(2, request.owner());
+				stmt.setLong(3, request.priority());
+				try ( ResultSet rs = stmt.executeQuery() ) {
+					rs.next();
+					stepDownRequested = rs.getBoolean("waiting");
+				}
+			}
+			LeaseStatus status = stepDownRequested ? LeaseStatus.LEADER_STEP_DOWN_REQUESTED : LeaseStatus.LEADER;
+			response = new LeaseResponse(status, ownFencingToken, request.owner());
+		}
+
+		return response;
 	}
 
 	@Override

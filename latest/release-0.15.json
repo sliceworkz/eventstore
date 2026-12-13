@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-13T14:56:14+01:00",
+  "runAt": "2026-12-13T15:15:29+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.15",
-  "commit": "191a91f29835e55adcd27c8079ae32057fc441ae",
+  "commit": "ba17a5a114369c63f5ec1f7a1f715f6598baf3a0",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/49118234882",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/49120227591",
   "dryRun": false,
   "projectVersion": "0.15.1-SNAPSHOT",
   "policy": {
@@ -61,6 +61,10 @@
     "tagDate": "2026-11-26T20:38:57Z",
     "dependencyUpdates": [
       {
+        "commit": "ba17a5a114369c63f5ec1f7a1f715f6598baf3a0",
+        "subject": "Minor update: maven.maven-surefire-plugin.version 3.6.1 -> 3.7.0 (#327)"
+      },
+      {
         "commit": "191a91f29835e55adcd27c8079ae32057fc441ae",
         "subject": "Minor update: maven.maven-versions-plugin.version 2.25.3 -> 2.26.0 (#323)"
       },
@@ -75,16 +79,16 @@
     ],
     "otherChanges": 1,
     "ci": {
-      "commit": "191a91f29835e55adcd27c8079ae32057fc441ae",
+      "commit": "ba17a5a114369c63f5ec1f7a1f715f6598baf3a0",
       "state": "green"
     },
     "readiness": {
       "verdict": "ready",
       "lastTag": "v0.15.0",
-      "commit": "191a91f29835e55adcd27c8079ae32057fc441ae",
+      "commit": "ba17a5a114369c63f5ec1f7a1f715f6598baf3a0",
       "headMoved": false,
       "ci": "green",
-      "dependencyUpdates": 3,
+      "dependencyUpdates": 4,
       "otherChanges": 1,
       "fixes": [],
       "reasons": [],
@@ -103,7 +107,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-13T14:06:16+00:00"
+      "at": "2026-12-13T14:16:40+00:00"
     }
   },
   "releaseScan": {
@@ -373,7 +377,7 @@
       "ecosystem": "maven",
       "name": "maven.maven-surefire-plugin.version",
       "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-      "current": "3.6.1",
+      "current": "3.7.0",
       "kind": "property",
       "artifacts": [
         "org.apache.maven.plugins:maven-surefire-plugin",
@@ -488,57 +492,10 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [
-    {
-      "ecosystem": "maven",
-      "name": "maven.maven-surefire-plugin.version",
-      "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-      "current": "3.6.1",
-      "kind": "property",
-      "artifacts": [
-        "org.apache.maven.plugins:maven-surefire-plugin",
-        "org.apache.maven.plugins:maven-failsafe-plugin"
-      ],
-      "own": false,
-      "group": null,
-      "level": "minor",
-      "target": "3.7.0",
-      "action": "merge-each",
-      "batch": "minor-maven.maven-surefire-plugin.version",
-      "published": "2026-12-10",
-      "outcome": "planned"
-    }
-  ],
-  "batches": [
-    {
-      "key": "minor-maven.maven-surefire-plugin.version",
-      "branch": "deps/release/0.15/minor-maven.maven-surefire-plugin.version",
-      "action": "merge-each",
-      "level": "minor",
-      "transitive": false,
-      "commit": "a51bb31a88af063e56246ab922f407dc433b25d3",
-      "error": null,
-      "outcome": "pr-opened",
-      "pr": 327,
-      "changes": [
-        {
-          "ecosystem": "maven",
-          "name": "maven.maven-surefire-plugin.version",
-          "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-          "level": "minor",
-          "from": "3.6.1",
-          "to": "3.7.0",
-          "applied": true,
-          "error": null,
-          "follows": null
-        }
-      ],
-      "lockfileChanges": [],
-      "mergedAt": "2026-12-13T14:06:11Z"
-    }
-  ],
+  "updates": [],
+  "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-13T14:06:15+00:00",
+  "pullRequestsReadAt": "2026-12-13T14:16:39+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -547,7 +504,7 @@
   "vulnerabilities": {
     "grype": "v0.121.0",
     "dbBuilt": "2026-12-13T06:22:24Z",
-    "sbomOrigin": "ci-artifact (run 47788066540)",
+    "sbomOrigin": "ci-artifact (run 49119298524)",
     "sboms": [
       "library",
       "test-kit"

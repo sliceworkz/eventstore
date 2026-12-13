@@ -1,10 +1,10 @@
 {
   "bomFormat" : "CycloneDX",
   "specVersion" : "1.6",
-  "serialNumber" : "urn:uuid:dc65072e-10e3-39e4-868e-657fd700d579",
+  "serialNumber" : "urn:uuid:91a68673-05df-32cd-8936-a29f752e4606",
   "version" : 1,
   "metadata" : {
-    "timestamp" : "2026-12-13T14:43:36Z",
+    "timestamp" : "2026-12-13T17:14:56Z",
     "lifecycles" : [
       {
         "phase" : "build"
@@ -58,10 +58,10 @@
     },
     "component" : {
       "type" : "library",
-      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-testing@0.16.0-SNAPSHOT?type=jar",
+      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-testing@0.17.0-SNAPSHOT?type=jar",
       "group" : "org.sliceworkz",
       "name" : "sliceworkz-eventstore-testing",
-      "version" : "0.16.0-SNAPSHOT",
+      "version" : "0.17.0-SNAPSHOT",
       "description" : "DCB (Dynamic Consistency Boundary) compliant EventStore (Java/Postgres)",
       "licenses" : [
         {
@@ -71,7 +71,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-testing@0.16.0-SNAPSHOT?type=jar",
+      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-testing@0.17.0-SNAPSHOT?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -101,44 +101,44 @@
   "components" : [
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
+      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
       "group" : "org.sliceworkz",
       "name" : "sliceworkz-eventstore-api",
-      "version" : "0.16.0-SNAPSHOT",
+      "version" : "0.17.0-SNAPSHOT",
       "description" : "DCB (Dynamic Consistency Boundary) compliant EventStore (Java/Postgres)",
       "scope" : "required",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "daca8b1960966fa56def677a317fa755"
+          "content" : "c161ea21309c45368d7fabf7d2726131"
         },
         {
           "alg" : "SHA-1",
-          "content" : "49442668055ac5a53b271cfe2dcf8866d094c0d7"
+          "content" : "3917a9ae492c638562c32319aae47f935d7b8410"
         },
         {
           "alg" : "SHA-256",
-          "content" : "e4c3c885442bd4bd77e7bfc6bcf21682f53c1646723225692ed9a342fd5a47bb"
+          "content" : "80c9cbb430f11529e56a65039395e645733c735fb45e81d36237ab284710e92c"
         },
         {
           "alg" : "SHA-512",
-          "content" : "bfb703b68c0602a61b63a6eefb15c995fc130d30aad0e5ca98e66b2b6a94c78fbd335ea9b807103a4f4003832e1a215125fc488013790e375936e69715c88422"
+          "content" : "53dd8fed4e3bf220e4dd4b0976b920df4a9fc3c299eda70d81b040797204bae06514aed38d89972d0495666b0457a3dc000cf7a6f058fc5f955267404b706aba"
         },
         {
           "alg" : "SHA-384",
-          "content" : "7d8b0de8b96750cf08068eddedafdac8d519d6abfbd2b22eab022a8fd33523afa3ea26debcb015bfa06527d6295a4ccd"
+          "content" : "98d70a5423921d41ceb7c5638cc389cacc81bf8146d404adaf1045c00a5690ff9a0937d81754a153b49fd09ec6bb544a"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "cf39cf5d9d93da2f2bc7989215d7694e55a4c60c1704a6123b6472f722da12bc21d3bc539159527e15991a218d65b045"
+          "content" : "8995ab09d0486d2f603c8df3d6f4775db681b348b02baf88bd8ddd9aa7f6f82c8bd493de503f8d823e0eb723b7141480"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "51b12f4a34e26b338301f97ab4abd447b6fb851ec74512d9dbe1bdfa900a0e2d"
+          "content" : "966e4d2b8325df05cb9325c69ee8e6a196a8d4ea54a3ccf517f5d07aaaf4cc18"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "1f04fa9c5a0adbadc9152c73bebd3e526fa6145ba44178592cbfaa872eb4fdce29631e1724999e45a62d23b75ee05a76d70b14682594e8d469eb8fbde14d8e25"
+          "content" : "090b59c0778a364f2b56783283da2cd1b0f7ac27b89045dda7c5bdbd55136461d81dc6da9b7f80de94593f9569ac491b33c74c2a0547540d05d446cff7d156ed"
         }
       ],
       "licenses" : [
@@ -149,7 +149,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
+      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -230,44 +230,44 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
+      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.17.0-SNAPSHOT?type=jar",
       "group" : "org.sliceworkz",
       "name" : "sliceworkz-eventstore-impl",
-      "version" : "0.16.0-SNAPSHOT",
+      "version" : "0.17.0-SNAPSHOT",
       "description" : "DCB (Dynamic Consistency Boundary) compliant EventStore (Java/Postgres)",
       "scope" : "required",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "366d0867c82eed057bac579ba9e580e4"
+          "content" : "e60482e636c2a992a2b93a1d404ac18d"
         },
         {
           "alg" : "SHA-1",
-          "content" : "aefedc1e1e8402415ea9a729be0c3e6ac5a8c3f1"
+          "content" : "64bb14408fe198c3a669fc6a70c7e59dd2f68f47"
         },
         {
           "alg" : "SHA-256",
-          "content" : "be9083ada971e866b02d591d1f5c78bd1744a8bcc3093b831a8215449797c352"
+          "content" : "5494714789410c6f742c8e3552c9f8061c53a07125f18ffb7a6ca19652ed4ad4"
         },
         {
           "alg" : "SHA-512",
-          "content" : "dba79888e8ac581ac174b5b12f53e8fb8bdedd6944d86236a8dc024590c2eef699c43fce2b9564ad56e735b8ff3514a5d6d769506d5e812d0e449b21b95f83de"
+          "content" : "b9f567df8230eb13ee0b0aae31dbeceb5103abeefdea56db27e42f7b3639154f4fd8e16b8bb9f71578ad4404af8d6477a627363cd79a3cc42ce3fa2af1c180b5"
         },
         {
           "alg" : "SHA-384",
-          "content" : "a6830ec9d9cb7fbe5aaa8f663f9b4363ccb7141e66f1692fa3e29bd1253cd8ae862a61b8a8316e848c7c23587fdf1795"
+          "content" : "4f3f70b28fc833f576df8cee7ec288387d136c417271e9fd117382d184cce3a7d769ee545588f217fd2175ea23678219"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "eea651a817de59993e7656aab9a368ab7cb6eec52e20856c9b86914c606a8462c754298cb3c8f4f5de79267fe153e76a"
+          "content" : "04359cdc4ed61a0232127617cd38269ec42d969b81bdb165d04510daed164fbcb998f3371dbec5bd5c4f29ff0d82ff3d"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "dceae4d69ef1723932522d30b81bb9630468cdf0e0c1ce44e83612d26ad0409b"
+          "content" : "096759e0a25e025750754362ad6b867dd867187db36c5796504e1ad0c19fa749"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "afbe53f03b12798c4e19b4fc5ef3c115cdca008d7123ccbefa931af43397f1db864b86288f96977a63169469cb29966b4761b50b029de1acc4b7bc80bde13f4d"
+          "content" : "1e7108c677b767bf2ad7494100a49feabbf01002a59d3e6ba0c35de69b45b795d8eb435cc784df2594d66bfb973710ebf795b3a614136d9a4b30924b3acc06be"
         }
       ],
       "licenses" : [
@@ -278,7 +278,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
+      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.17.0-SNAPSHOT?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -502,44 +502,44 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.16.0-SNAPSHOT?type=jar",
+      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.17.0-SNAPSHOT?type=jar",
       "group" : "org.sliceworkz",
       "name" : "sliceworkz-eventstore-infra-inmem",
-      "version" : "0.16.0-SNAPSHOT",
+      "version" : "0.17.0-SNAPSHOT",
       "description" : "DCB (Dynamic Consistency Boundary) compliant EventStore (Java/Postgres)",
       "scope" : "required",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "65927e866613ed4633ae6914b836328f"
+          "content" : "534b74a0d2380eedcb96643246077bbe"
         },
         {
           "alg" : "SHA-1",
-          "content" : "16d1e85c5d369c5476b7a4869f57a42cd1b0436b"
+          "content" : "96b99936067176e7a7b11e7b6266c785a9fa1c6e"
         },
         {
           "alg" : "SHA-256",
-          "content" : "076ef764128a981e7f492a19c4b9d40431a799a4fac7cd89b56b424607cf71a6"
+          "content" : "3092fe17199622e22045906f7403e0e033e305dc71a1f1604eda023e27152911"
         },
         {
           "alg" : "SHA-512",
-          "content" : "7930d5ad409b19c0057e8ec24feba454b053d085d8c3aa65c6ba89792419263381bb597d29af24e509370dc9f5778d7444a04b468ce81d32f20cf095766c0933"
+          "content" : "88a644b767c9b48a4f9ae722bf803b08ddd359ac7a392b8c0207d25eb21966cd0368d7b5e1348eafb1b4044cb86a60429cf5f0bf285707359c04ebefd51c27ff"
         },
         {
           "alg" : "SHA-384",
-          "content" : "78760ece1350abed154c8a770a03c2bb937c4c4a7817d93550232c4d46fd5941e34adbd987663f05d3cd99f730fc4bf9"
+          "content" : "574e13ff792702d9e55b784381ce78572c9ccfb9d807a3cf08805058bc7b57059dca9f6c708a731104bdc2e1d4cfcd46"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "690a27fb9d22fdb6fe4a79086eaa3b5eaba9c762f81cece391fa2da73f5bd96b6569b402b93e0730231c7cee604fda78"
+          "content" : "c1f866cd20db7363363d6c4d051231d0b67bc3a3ae72a371afd2e6ec1604714f96424f5de64da332bdba617d9e9ab263"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "4c0a5f743e86c54eda4f13f8b3a4d8445cd33eb0d89988e79bbd051c15b2acb4"
+          "content" : "38ba47386f90a17702d6e25fc8dff5d657f405a7b00fbac401c116efd128aa98"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "75973260bc84ab39556b4aa1dbd6f5d2643b1b1fcc872b11eba2db62a7617fc9b9af603562b9e9863ac5b68a6579168011901e886b4b696bad66d462240c1a61"
+          "content" : "3d555b8b26c22daac284123094636bb362d3e2fb797a1bcd3324cdd09a4b846c3795b83928b8534ea3c75cad5f4f810eb9c1133e8ffd9f03a3564205464697ab"
         }
       ],
       "licenses" : [
@@ -550,7 +550,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.16.0-SNAPSHOT?type=jar",
+      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.17.0-SNAPSHOT?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -564,44 +564,44 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.0-SNAPSHOT?type=jar",
+      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.17.0-SNAPSHOT?type=jar",
       "group" : "org.sliceworkz",
       "name" : "sliceworkz-eventstore-serialization-json",
-      "version" : "0.16.0-SNAPSHOT",
+      "version" : "0.17.0-SNAPSHOT",
       "description" : "DCB (Dynamic Consistency Boundary) compliant EventStore (Java/Postgres) - JSON serialization codecs",
       "scope" : "required",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "f3170a9d735e85deb2fce21cbab595e3"
+          "content" : "6e680893b2fd2aeb4de4b8627777ba2d"
         },
         {
           "alg" : "SHA-1",
-          "content" : "acb3b5cf0d31d431dfbfa4aff44455ef9154d6b3"
+          "content" : "4dc2fc08c47858d6e654aafe4c9a5a6abc007fbf"
         },
         {
           "alg" : "SHA-256",
-          "content" : "d5d2f81c51d95780c96d825c9206cb9a0a35409672fa56a48c6306b2dad9dc2c"
+          "content" : "f7f69172e4ef166f4647f18270560cb76294f99a814e05f28d8ddfb35fadf5f0"
         },
         {
           "alg" : "SHA-512",
-          "content" : "a7a870c3d54cb958b5a39fa9dbda2389c91e00e784fefedff7420280d82e6cc97c231a9c269459ea406eac7678ac326bcda211f463c57fc7d570f02f5091bb51"
+          "content" : "19167927ddb633514fb3374956976a1ec893d03593c0ac5d3e4844f0fce954c564adde5dc0c2d75e3bb7be17dbc39477b9d0ff12c484d0ce90c97dbad03183a5"
         },
         {
           "alg" : "SHA-384",
-          "content" : "a01b6362848086b0c60ab604f4cbf9fb5f7b67efb32926c464e5ba4ee7958d9028466001d34a182f5c318675b1338bb5"
+          "content" : "7c79e18270229b49c08355e21969eb78febcc7963e126337376baefb5315aa43155f196c15451b23185a860acbac8341"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "c375791e30078c188d2f3cb48969e38dd8ebb2d372bd0022b5384d2370b3e9851b83ce8a6e03d4cc2f3ddaa920f01e03"
+          "content" : "cdc253ee3689feb350b970854a0a4b9c49d85ae6c270de77449bf9829afa75d94c21819e7c9f3513a6f4e74424455993"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "0ebeff5b256356efbcacface7a742d6201311d2a70261892e337dea00a7a5efe"
+          "content" : "199d5fe2fffd520fb9620993a247c0af5bd968ef408b517e6c4cba46666be4fb"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "2097349de7b08bd9cf6db2c19e9f27af96b3a774372ed5a1afa48e8f3499a4ccc0f0613021df688790919c74c20a4b7344b33f1a76b3360ebe8ec45955956632"
+          "content" : "4dd86a6ffb52212cd0a8b188f23055f36b4a4edd11f4e9411b75b59786bb15b868d0cfa52a5e95c95255064f855752b3f1830b2b4f225520ac0baca96d7344ce"
         }
       ],
       "licenses" : [
@@ -612,7 +612,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.0-SNAPSHOT?type=jar",
+      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.17.0-SNAPSHOT?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -1306,44 +1306,44 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem-fs@0.16.0-SNAPSHOT?type=jar",
+      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem-fs@0.17.0-SNAPSHOT?type=jar",
       "group" : "org.sliceworkz",
       "name" : "sliceworkz-eventstore-infra-inmem-fs",
-      "version" : "0.16.0-SNAPSHOT",
+      "version" : "0.17.0-SNAPSHOT",
       "description" : "DCB (Dynamic Consistency Boundary) compliant EventStore (Java/Postgres) - In-memory with filesystem persistence",
       "scope" : "optional",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "6969a45068dce91794c9308d1e99897b"
+          "content" : "1d643015cb0016441953a7a23cde2443"
         },
         {
           "alg" : "SHA-1",
-          "content" : "680092c08a54e31f406c98036faa5ec36e5d15c4"
+          "content" : "ea4e37b4c29e9d120509ce9f20d521b9ea0f5b79"
         },
         {
           "alg" : "SHA-256",
-          "content" : "ee16a113eaf34c09e56529b7a88c78708a131a44e58546e88b3dfb85e7cbd91e"
+          "content" : "b1556966b4be489397a42822245e86179b865fb086236660976eb78b0a9cef08"
         },
         {
           "alg" : "SHA-512",
-          "content" : "ba4c73fece9ecfb5046b9f02e35c4c394a9208163e4385bf21ff6baef6085bcd28dfae860deb5e9cc8d06bcb8354110fcb6aadb2f6a0b2bd004696e2cb324e57"
+          "content" : "c45d64afd0fd9829c308f4aff036b810bee9933ddc30bd80e602c77642d9222ef20fb2f276aeed621756a7bb8be8810c196bf400607c16cbe8a1f489a5d8fdb4"
         },
         {
           "alg" : "SHA-384",
-          "content" : "ea1ab27750a32811b6f56b93dca0f5919ceaef1cafdeba0eb3916a2552c2110ca338f66c7a7abb0c79383f9729575cb8"
+          "content" : "7716dfa794b2564b9c03ce635de3356865cb4d985406b796629f239380bbfc554339a140ceceeff98b399bfc296c7448"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "88e8b4f78adc91e649904cbbc47b7d7125f0e30557ef6ed15e6869fb39e1f7ca1875da53848a873e90771e6b1c2a6670"
+          "content" : "60b457ce4690559044be2752a20d51a8e92d47fd18441094d7889dd2f01f5ca2ad2fbc0c6ecd0593612b83a6dd327d99"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "a6965d62da1f52d102c2e1e0ab72e35fad58ee904776f0b8640224ec3e056dbf"
+          "content" : "6e4224c86404d4835934754d91c8f2ba2a226afa3361a9dcf4dcb6f2f70d5fc1"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "61cf6c433a012a9193b83b55a34f7011169ff5140b09646406946fb91b220fb52a26aaeecbc076c79918642267f8b2a505a5fee0e6fb15f0398b0e9f62f9d9e2"
+          "content" : "164a3413c1012174ffbab100bc112c67c015726b13c834d5c61b9c909d42f71e8339af37981bcbc426273bce9374fcba464bc351ee6e4d31f83f4af44cf5de70"
         }
       ],
       "licenses" : [
@@ -1354,7 +1354,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem-fs@0.16.0-SNAPSHOT?type=jar",
+      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem-fs@0.17.0-SNAPSHOT?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -1368,44 +1368,44 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-postgres@0.16.0-SNAPSHOT?type=jar",
+      "bom-ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-postgres@0.17.0-SNAPSHOT?type=jar",
       "group" : "org.sliceworkz",
       "name" : "sliceworkz-eventstore-infra-postgres",
-      "version" : "0.16.0-SNAPSHOT",
+      "version" : "0.17.0-SNAPSHOT",
       "description" : "DCB (Dynamic Consistency Boundary) compliant EventStore (Java/Postgres)",
       "scope" : "optional",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "97768bf0ede70f996c4b4b6dcc3363a6"
+          "content" : "d59cc52149902d7a44bf7910ff4ae9e6"
         },
         {
           "alg" : "SHA-1",
-          "content" : "31f08aa1ffd31f7ec97ffd54d0b726a858cdfcb4"
+          "content" : "dfa1500330a990c7c873cc172bb14af4a3f41e53"
         },
         {
           "alg" : "SHA-256",
-          "content" : "a5237582f2e478514fc52bd87a7121bd26c4589111a5d21b1420acc1a7130f15"
+          "content" : "e61e6e8bd384444ca463bdb24d42602e8a8d1c6405d753c67d44594befdb5124"
         },
         {
           "alg" : "SHA-512",
-          "content" : "b4334b70b8d29a2d3852076a97f810dcd07905adf45d83c060b521a427df028be0e0883d05c8e5cbea66db3b52020ddd8cab075228b146707c473b8f3edac100"
+          "content" : "40640e4178f7ad52cdc563bad97b6a6b6f312a455976e2e662f2e2bddb7752237f294186954f2bab8d56b67c090b2f49b475a59beb0a4afff3372688817ac538"
         },
         {
           "alg" : "SHA-384",
-          "content" : "1565c27f33ff53475fc3f82d781ca6b1065bda5b996e2e2acc043577dbd369841cf414d65f4f426f030eb1ea14fc8f3e"
+          "content" : "4ec3eeb922aded7af09c96c2a5127c798198edf08a10b05a231bc74021349be19189266d77b74b08cb128183df620cbf"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "d24f23b320ec6bb1d261060e0db9af93230e87cccf72ff6cef86ad22f421e9f8fdd97af7094f14299b3ba0b0f998cfd8"
+          "content" : "e594079eefef3db778a899ad887ba54b5028021134024b4b79c627d224a65b953f81643a676d69415f18c395a11c1889"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "8c33ec8f037d29e7e15e68c3f07bb680943a6983812ad52ca336c132dc90ee08"
+          "content" : "1d0e6d7e21bc9cb1a3140d0b88541c0b8440d6d62b3e422bd0be7cbde560bef0"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "05693b19e0b7bff99802d6b395a640f9585095aa3e584e1e897ccd864d2608e5dd6784fdf821f28e21230eb510706a2c33633ff9790158c3fab44c3673adaed2"
+          "content" : "4a5584880fd24b6719347aa52daa390b4b7c433390e6ad382b5088c15aa33920a73bca4d400efe3815b270e1bb71f6ac9b7abaa509573cdbb9bb4247ff5d46fb"
         }
       ],
       "licenses" : [
@@ -1416,7 +1416,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-postgres@0.16.0-SNAPSHOT?type=jar",
+      "purl" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-postgres@0.17.0-SNAPSHOT?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -2641,15 +2641,15 @@
   ],
   "dependencies" : [
     {
-      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-testing@0.16.0-SNAPSHOT?type=jar",
+      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-testing@0.17.0-SNAPSHOT?type=jar",
       "dependsOn" : [
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.16.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.17.0-SNAPSHOT?type=jar",
         "pkg:maven/org.junit.jupiter/junit-jupiter@6.1.3?type=jar",
         "pkg:maven/org.awaitility/awaitility@4.4.0?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem-fs@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-postgres@0.16.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem-fs@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-postgres@0.17.0-SNAPSHOT?type=jar",
         "pkg:maven/org.postgresql/postgresql@42.7.15?type=jar",
         "pkg:maven/org.testcontainers/testcontainers-postgresql@2.0.5?type=jar",
         "pkg:maven/com.zaxxer/HikariCP@7.1.0?type=jar",
@@ -2657,7 +2657,7 @@
       ]
     },
     {
-      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
+      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
       "dependsOn" : [
         "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar"
       ]
@@ -2667,9 +2667,9 @@
       "dependsOn" : [ ]
     },
     {
-      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
+      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.17.0-SNAPSHOT?type=jar",
       "dependsOn" : [
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
         "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
         "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar"
       ]
@@ -2690,19 +2690,19 @@
       "dependsOn" : [ ]
     },
     {
-      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.16.0-SNAPSHOT?type=jar",
+      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.17.0-SNAPSHOT?type=jar",
       "dependsOn" : [
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.17.0-SNAPSHOT?type=jar",
         "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
         "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar"
       ]
     },
     {
-      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.0-SNAPSHOT?type=jar",
+      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.17.0-SNAPSHOT?type=jar",
       "dependsOn" : [
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
         "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar"
       ]
     },
@@ -2779,21 +2779,21 @@
       "dependsOn" : [ ]
     },
     {
-      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem-fs@0.16.0-SNAPSHOT?type=jar",
+      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem-fs@0.17.0-SNAPSHOT?type=jar",
       "dependsOn" : [
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.17.0-SNAPSHOT?type=jar",
         "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar"
       ]
     },
     {
-      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-postgres@0.16.0-SNAPSHOT?type=jar",
+      "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-postgres@0.17.0-SNAPSHOT?type=jar",
       "dependsOn" : [
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.0-SNAPSHOT?type=jar",
-        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.17.0-SNAPSHOT?type=jar",
+        "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.17.0-SNAPSHOT?type=jar",
         "pkg:maven/com.zaxxer/HikariCP@7.1.0?type=jar",
         "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
         "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar"

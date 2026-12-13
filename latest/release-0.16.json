@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-13T18:22:00+01:00",
+  "runAt": "2026-12-13T18:25:04+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.16",
   "commit": "5cc76b4ec7549402adc7ffb6f15ad0ad4dbad08c",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/49139909997",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/49140232063",
   "dryRun": false,
   "projectVersion": "0.16.1-SNAPSHOT",
   "policy": {
@@ -63,20 +63,18 @@
     "otherChanges": 0,
     "ci": {
       "commit": "5cc76b4ec7549402adc7ffb6f15ad0ad4dbad08c",
-      "state": "pending"
+      "state": "green"
     },
     "readiness": {
       "verdict": "nothing",
       "lastTag": "v0.16.0",
       "commit": "5cc76b4ec7549402adc7ffb6f15ad0ad4dbad08c",
       "headMoved": false,
-      "ci": "pending",
+      "ci": "green",
       "dependencyUpdates": 0,
       "otherChanges": 0,
       "fixes": [],
-      "reasons": [
-        "CI is still running on 5cc76b4ec7"
-      ],
+      "reasons": [],
       "notes": [],
       "workflow": {
         "name": "Release 2 \u00b7 Tag",
@@ -90,7 +88,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-13T17:23:53+00:00"
+      "at": "2026-12-13T17:26:44+00:00"
     }
   },
   "releaseScan": {
@@ -478,7 +476,7 @@
   "updates": [],
   "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-13T17:23:52+00:00",
+  "pullRequestsReadAt": "2026-12-13T17:26:43+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -487,7 +485,7 @@
   "vulnerabilities": {
     "grype": "v0.121.0",
     "dbBuilt": "2026-12-13T06:22:24Z",
-    "sbomOrigin": "saved by the previous run (branch head unchanged)",
+    "sbomOrigin": "ci-artifact (run 49138998576)",
     "sboms": [
       "library",
       "test-kit"

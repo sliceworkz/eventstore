@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-15T21:22:09+01:00",
+  "runAt": "2026-12-15T21:43:56+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "develop",
-  "commit": "f1eabde81ede77461cc153de9fc58971c265b56f",
+  "commit": "1a03d56a563832cd68d0b81b4d4c088b85a7a60f",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/49638518280",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/49642874909",
   "dryRun": false,
   "projectVersion": "0.17.0-SNAPSHOT",
   "policy": {
@@ -181,7 +181,7 @@
       "ecosystem": "maven",
       "name": "jackson.version",
       "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-      "current": "3.3.0",
+      "current": "3.3.1",
       "kind": "property",
       "artifacts": [
         "tools.jackson.core:jackson-databind",
@@ -415,65 +415,10 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [
-    {
-      "ecosystem": "maven",
-      "name": "jackson.version",
-      "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-      "current": "3.3.0",
-      "kind": "property",
-      "artifacts": [
-        "tools.jackson.core:jackson-databind",
-        "tools.jackson.dataformat:jackson-dataformat-yaml"
-      ],
-      "own": false,
-      "group": null,
-      "level": "patch",
-      "target": "3.3.1",
-      "action": "merge",
-      "batch": "auto",
-      "published": "2026-12-13",
-      "outcome": "planned"
-    }
-  ],
-  "batches": [
-    {
-      "key": "auto",
-      "branch": "deps/develop/auto",
-      "action": "merge",
-      "level": "merge",
-      "transitive": false,
-      "commit": "643f8d653964ceb971cb507559f5865c8445bd88",
-      "error": null,
-      "outcome": "pr-opened",
-      "pr": 333,
-      "changes": [
-        {
-          "ecosystem": "maven",
-          "name": "jackson.version",
-          "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-          "level": "patch",
-          "from": "3.3.0",
-          "to": "3.3.1",
-          "applied": true,
-          "error": null,
-          "follows": null
-        }
-      ],
-      "lockfileChanges": []
-    }
-  ],
-  "pullRequests": [
-    {
-      "number": 333,
-      "url": "https://github.com/sliceworkz/eventstore/pull/333",
-      "head": "deps/develop/auto",
-      "title": "Dependency updates on develop",
-      "ci": "green",
-      "autoMerge": true
-    }
-  ],
-  "pullRequestsReadAt": "2026-12-15T20:32:49+00:00",
+  "updates": [],
+  "batches": [],
+  "pullRequests": [],
+  "pullRequestsReadAt": "2026-12-15T20:45:13+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -482,7 +427,7 @@
   "vulnerabilities": {
     "grype": "v0.121.0",
     "dbBuilt": "2026-12-15T06:25:18Z",
-    "sbomOrigin": "ci-artifact (run 49575087249)",
+    "sbomOrigin": "ci-artifact (run 49640759846)",
     "sboms": [
       "library",
       "test-kit"

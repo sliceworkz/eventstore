@@ -4,14 +4,12 @@ Written by the nightly dependency pipeline after every run (sliceworkz/software-
 
 | Branch | Last run | Head | Critical | High | Medium | Low | Blocking | Released version | Open PRs | Unreleased updates | SBOMs |
 |---|---|---|---:|---:|---:|---:|---:|---|---:|---|---|
-| [`develop`](#develop) | 2026-12-15T21:22:09+01:00 | `f1eabde81e` | 0 | 0 | 0 | 0 | 0 | - | 1 | - | ci-artifact (run 49575087249) |
+| [`develop`](#develop) | 2026-12-15T21:43:56+01:00 | `1a03d56a56` | 0 | 0 | 0 | 0 | 0 | - | 0 | - | ci-artifact (run 49640759846) |
 | [`release/0.16`](#release016) | 2026-12-15T21:15:03+01:00 | `16c6f5f5f9` | 0 | 0 | 0 | 0 | 0 | v0.16.0: none critical/high | 0 | **1 since v0.16.0**, can be released | ci-artifact (run 49635009460) |
 
 ## develop
 
 No critical or high findings on the branch head.
-
-Pipeline PRs open: [#333](https://github.com/sliceworkz/eventstore/pull/333) (auto-merge, CI green)
 
 ## release/0.16
 

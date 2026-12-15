@@ -215,6 +215,32 @@ class PostgresLifecycleTest {
 		}
 
 		/**
+		 * The file holds HikariCP properties only, no {@code datasource.} key: both sections must be
+		 * read, and the LISTEN/NOTIFY monitors must run on the {@code nonpooled} one, not fall back to
+		 * the pooled connections.
+		 */
+		@Test
+		void testTheMonitorsRunOnTheNonpooledSectionOfTheFile ( ) {
+			Path dbProperties = PostgresContainer.writeDbProperties(PostgresContainer.IMAGE_PG18);
+
+			EventStorage storage = PostgresEventStorage.newBuilder()
+					.name("lifecycle-sections")
+					.prefix("sections_")
+					.configuration(dbProperties)
+					.recreateDatabase()
+					.build();
+			try {
+				assertTrue(PostgresContainer.backendsOfSelfBuiltPools(PostgresContainer.IMAGE_PG18).stream()
+						.anyMatch(backend -> backend.contains(PostgresContainer.SELF_BUILT_POOL_MARKER + "-nonpooled")),
+					"the monitors must hold connections of the nonpooled section: "
+						+ PostgresContainer.backendsOfSelfBuiltPools(PostgresContainer.IMAGE_PG18));
+			} finally {
+				storage.close();
+			}
+			assertTrue(awaitNoSelfBuiltBackends());
+		}
+
+		/**
 		 * A builder is reusable: each {@code build()} resolves its own pools rather than remembering the
 		 * ones it created. Otherwise the second build would find the first one's pool on the builder,
 		 * take it for a caller-supplied one it must not own, and start on a pool the first storage's

@@ -25,7 +25,9 @@ db.nonpooled.maximumPoolSize=2
 ```
 
 Keys inside a section are HikariCP properties; keys under `datasource.` (`db.pooled.datasource.sslmode`)
-go to the JDBC driver. The builder takes the first of these that is present:
+go to the JDBC driver. A section is there as soon as one key is, and then needs a `url`. Without a
+`nonpooled` section the monitors share the pooled connections, which does not work behind a
+transaction pooler (pgbouncer). The builder takes the first of these that is present:
 
 1. a `DataSource` passed to `.dataSource(...)` (and `.monitoringDataSource(...)`)
 2. `Properties` or a file passed to `.configuration(...)`

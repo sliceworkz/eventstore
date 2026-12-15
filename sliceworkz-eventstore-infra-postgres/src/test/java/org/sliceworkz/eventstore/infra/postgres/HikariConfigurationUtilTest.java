@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +31,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.Properties;
 
 import org.junit.jupiter.api.Test;
+import org.sliceworkz.eventstore.spi.EventStorageException;
 
 import com.zaxxer.hikari.HikariConfig;
 
@@ -136,5 +138,73 @@ class HikariConfigurationUtilTest {
 		assertEquals(SECRET, config.getPassword());
 		assertEquals(25, config.getMaximumPoolSize());
 		assertEquals("require", config.getDataSourceProperties().getProperty("sslmode"));
+	}
+
+	/**
+	 * A section of HikariCP properties alone is the ordinary one, the README's own example: it must read
+	 * as present, for {@code pooled} (or {@code build()} fails) and for {@code nonpooled} (or the
+	 * monitors silently run on the pooled connections).
+	 */
+	@Test
+	void testASectionOfHikariPropertiesAloneIsPresent ( ) {
+
+		Properties properties = new Properties();
+		for ( String section : new String[] { "pooled", "nonpooled" } ) {
+			properties.setProperty("db." + section + ".url", "jdbc:postgresql://" + section + "/eventstore");
+			properties.setProperty("db." + section + ".username", "eventstore");
+			properties.setProperty("db." + section + ".password", SECRET);
+		}
+
+		for ( String section : new String[] { "pooled", "nonpooled" } ) {
+			HikariConfig config = HikariConfigurationUtil.createConfig(section, properties);
+			assertNotNull(config, "a section without a 'datasource.' key is still a section: " + section);
+			assertEquals("jdbc:postgresql://" + section + "/eventstore", config.getJdbcUrl());
+			assertEquals("eventstore", config.getUsername());
+			assertTrue(config.getDataSourceProperties().isEmpty());
+		}
+	}
+
+	@Test
+	void testASectionWithNoKeysIsAbsent ( ) {
+
+		Properties properties = new Properties();
+		properties.setProperty("db.pooled.url", "jdbc:postgresql://localhost/eventstore");
+
+		assertNull(HikariConfigurationUtil.createConfig("nonpooled", properties));
+	}
+
+	/**
+	 * The unnamed {@code db.*} section shares its prefix with every named one, so a key of a named
+	 * section must neither make it present nor reach a HikariCP setter.
+	 */
+	@Test
+	void testTheUnnamedSectionLeavesTheNamedSectionsAlone ( ) {
+
+		Properties properties = new Properties();
+		properties.setProperty("db.pooled.url", "jdbc:postgresql://pooled/eventstore");
+		properties.setProperty("db.pooled.datasource.sslmode", "require");
+
+		assertNull(HikariConfigurationUtil.createConfig(null, properties));
+
+		properties.setProperty("db.url", "jdbc:postgresql://unnamed/eventstore");
+		HikariConfig config = HikariConfigurationUtil.createConfig(null, properties);
+		assertNotNull(config);
+		assertEquals("jdbc:postgresql://unnamed/eventstore", config.getJdbcUrl());
+		assertTrue(config.getDataSourceProperties().isEmpty(), "a named section's driver property is not the unnamed section's");
+	}
+
+	@Test
+	void testAPresentSectionThatNamesNoDatabaseIsRefusedNamingTheSection ( ) {
+
+		Properties properties = new Properties();
+		properties.setProperty("db.nonpooled.username", "eventstore");
+		properties.setProperty("db.nonpooled.password", SECRET);
+		properties.setProperty("db.nonpooled.datasource.sslmode", "require");
+
+		EventStorageException thrown = assertThrows(EventStorageException.class,
+			() -> HikariConfigurationUtil.createConfig("nonpooled", properties));
+
+		assertTrue(thrown.getMessage().contains("db.nonpooled.url"), thrown.getMessage());
+		assertFalse(thrown.getMessage().contains(SECRET), thrown.getMessage());
 	}
 }

@@ -4,7 +4,7 @@
   "serialNumber" : "urn:uuid:feb95c81-35d1-38b0-badb-a40a17cb58e6",
   "version" : 1,
   "metadata" : {
-    "timestamp" : "2026-12-13T17:13:41Z",
+    "timestamp" : "2026-12-15T20:05:07Z",
     "lifecycles" : [
       {
         "phase" : "build"
@@ -315,45 +315,45 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
+      "bom-ref" : "pkg:maven/tools.jackson.core/jackson-databind@3.3.1?type=jar",
       "publisher" : "FasterXML",
       "group" : "tools.jackson.core",
       "name" : "jackson-databind",
-      "version" : "3.3.0",
+      "version" : "3.3.1",
       "description" : "General data-binding functionality for Jackson: works on core streaming API",
       "scope" : "required",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "bb4fc49acb822827f3ded051f7f1e6da"
+          "content" : "c483bd3b057eff6d44d477c126290f54"
         },
         {
           "alg" : "SHA-1",
-          "content" : "03adf043af5f653a88e92473895771e0d701d982"
+          "content" : "d92d239c3527d84c574981aa88af47b67203a660"
         },
         {
           "alg" : "SHA-256",
-          "content" : "856b7348bd08efe5791cf617cc3bed21f5f4a02569507c61e946666d13c33ba4"
+          "content" : "da2c7a89502cec02cbfaa725a27ea7fe7b3668f01040f1fd8be0de739b7994a0"
         },
         {
           "alg" : "SHA-512",
-          "content" : "212b06338a352fd11cc226aff03cb9fc2fc131c1652343d7089af7db7432258c4242221858d28a8ac661026b148d31367ed858f14e19f85daf07eb9b41d78609"
+          "content" : "145b9e419c5e7a6607580b2c507763c67a109b65b46538ccd10d846070d8f4ebf9bea2ef1b1814211d4e9b88669a65fd5820d6f421675bff37acc72d3e7963fe"
         },
         {
           "alg" : "SHA-384",
-          "content" : "f44b20547faa17f499508fc8bae97baa18c726c6d677cb1632d35edd33b473a7dd7ea6aae404d96f650d0d1694a8aefc"
+          "content" : "fffb802b58222dcf618a58cde817a085ba178c3e43d51162a9187adfcb66fa36fcca888478fd194bfda0afbb8bdd14d8"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "b4b6ee6f9940bd8ee238a63d29f5c7c25269a464dcd3c85ef7919c5e651d3b5593dc02ee6fc3217672ffc9f97c0e6390"
+          "content" : "3e2d912f9ff46b3bf097e20d9cfc3207a85189c965a22cbfe4522e393f1278a3bd0d905de23998a4675d1d53ec5b99e5"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "8556b7d4146197ad850b987abd688c3bfbffab813adee8f6fd656950ec25a589"
+          "content" : "dee1b021f7d6113eb320860cf159172d0f149769c67e7a02e0df4b348f62ff45"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "0bdac4872de74802afb7209340dde3579b984cfa7113ab591837ae9d94fad8b8f915a6cbc97fada1ec9f1adda8dc52f2534eb149c8db8064e8eec1323ccf6413"
+          "content" : "99c21a62647dff1deb7ac97cc916a76caaefb80d4a86973dd89adf49b05168aa51c0c39c46350c901eae556cc362f23a0433792100143df6561f52a1991cb639"
         }
       ],
       "licenses" : [
@@ -363,7 +363,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
+      "purl" : "pkg:maven/tools.jackson.core/jackson-databind@3.3.1?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -385,45 +385,45 @@
     },
     {
       "type" : "library",
-      "bom-ref" : "pkg:maven/tools.jackson.core/jackson-core@3.3.0?type=jar",
+      "bom-ref" : "pkg:maven/tools.jackson.core/jackson-core@3.3.1?type=jar",
       "publisher" : "FasterXML",
       "group" : "tools.jackson.core",
       "name" : "jackson-core",
-      "version" : "3.3.0",
+      "version" : "3.3.1",
       "description" : "Core Jackson processing abstractions (aka Streaming API), implementation for JSON",
       "scope" : "required",
       "hashes" : [
         {
           "alg" : "MD5",
-          "content" : "53850566791686fc3c6c5b1e6476b812"
+          "content" : "1dda3900fafde4f7fc654a8e2304982e"
         },
         {
           "alg" : "SHA-1",
-          "content" : "f5be074915f20d6ba1f25a7cc1ce9d24595720f4"
+          "content" : "c61f4bc21f2b9bf130ab2b48a6f8747ddc2d0985"
         },
         {
           "alg" : "SHA-256",
-          "content" : "1496eda4c353276416bd4f672fb3f98be95fb4c86707e8ffcebe04425d63aa63"
+          "content" : "8a5fb3771f8ead7123bde52b5cf8d704e2e528547f0a67a1cf12b459971226eb"
         },
         {
           "alg" : "SHA-512",
-          "content" : "a11be3ca10043c9470381bd5800c11d21fd6c90942f2ebf27c128088bd3e4d4546bec51c3c6e67c1a4805dccccf20b0d18daf3381266ce7ebc18889821caed9d"
+          "content" : "345209bcb6d57d0ac1c92278e354013ce7c943bbfa08d8989636648265489a96d05d432a563c70db8aad1df83b581e9126f11348a6273c1f5925b7898ce30e6c"
         },
         {
           "alg" : "SHA-384",
-          "content" : "36b58a7988f4aa64f66ebf88bbe209b34c882d9bdef26b9f9ba6db646c1597556921e10c7ad0591a2ddfc21a09ec63d2"
+          "content" : "4a9bb58c8cf47383c594914e9de970e54c49a735cdf10a038248b32fba76a509f5e06529a7f983f7ce3163d2106d2e5d"
         },
         {
           "alg" : "SHA3-384",
-          "content" : "4f4a3d1b667e0855ce6a627451903b3b5f24b6cecb232aa15069afa2becb28ba9ccba770f27b8638bc07b9a89fdd591e"
+          "content" : "63bf66d8a6b087505efe1cb4efbc78247e56c00db0c9f3ac656f89d13973cc7a5a06d142582e2e3130d72ae9fd608108"
         },
         {
           "alg" : "SHA3-256",
-          "content" : "0e5e80bb52176dd9f33052ae69c00e740b8bb3063dbfeeddb85503c667ea86c9"
+          "content" : "487667f2c2caf4dcc2050c15a8cb823053748fbd3bf7bccc3a043e2743de0752"
         },
         {
           "alg" : "SHA3-512",
-          "content" : "551d93f34ecb29f504b368e132a9dfb49ead4be5a94e2ba45c49dd25dca7060703a831a57c78b259875156df47e850cb064f27a067b95728a6387196e814ab7e"
+          "content" : "1e6a440c5f2d5b5c2b3b29a73575f9bc4d3770cf7d54cb501b0b0fddbab77ca5b75bc72f4cc18e608017c8581b727ede40d0bbc37a66ce8c86174ddc348d8889"
         }
       ],
       "licenses" : [
@@ -433,7 +433,7 @@
           }
         }
       ],
-      "purl" : "pkg:maven/tools.jackson.core/jackson-core@3.3.0?type=jar",
+      "purl" : "pkg:maven/tools.jackson.core/jackson-core@3.3.1?type=jar",
       "externalReferences" : [
         {
           "type" : "website",
@@ -895,26 +895,26 @@
       "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.1-SNAPSHOT?type=jar",
       "dependsOn" : [
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.1-SNAPSHOT?type=jar",
-        "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
+        "pkg:maven/tools.jackson.core/jackson-databind@3.3.1?type=jar",
         "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar"
       ]
     },
     {
-      "ref" : "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
+      "ref" : "pkg:maven/tools.jackson.core/jackson-databind@3.3.1?type=jar",
       "dependsOn" : [
         "pkg:maven/com.fasterxml.jackson.core/jackson-annotations@2.23?type=jar",
-        "pkg:maven/tools.jackson.core/jackson-core@3.3.0?type=jar"
+        "pkg:maven/tools.jackson.core/jackson-core@3.3.1?type=jar"
       ]
     },
     {
-      "ref" : "pkg:maven/tools.jackson.core/jackson-core@3.3.0?type=jar",
+      "ref" : "pkg:maven/tools.jackson.core/jackson-core@3.3.1?type=jar",
       "dependsOn" : [ ]
     },
     {
       "ref" : "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.1-SNAPSHOT?type=jar",
       "dependsOn" : [
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.1-SNAPSHOT?type=jar",
-        "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar"
+        "pkg:maven/tools.jackson.core/jackson-databind@3.3.1?type=jar"
       ]
     },
     {
@@ -923,7 +923,7 @@
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-api@0.16.1-SNAPSHOT?type=jar",
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.1-SNAPSHOT?type=jar",
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.1-SNAPSHOT?type=jar",
-        "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
+        "pkg:maven/tools.jackson.core/jackson-databind@3.3.1?type=jar",
         "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar"
       ]
     },
@@ -936,7 +936,7 @@
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.1-SNAPSHOT?type=jar",
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.1-SNAPSHOT?type=jar",
         "pkg:maven/com.zaxxer/HikariCP@7.1.0?type=jar",
-        "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar",
+        "pkg:maven/tools.jackson.core/jackson-databind@3.3.1?type=jar",
         "pkg:maven/org.slf4j/slf4j-api@2.0.20?type=jar"
       ]
     },
@@ -967,7 +967,7 @@
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-serialization-json@0.16.1-SNAPSHOT?type=jar",
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-infra-inmem@0.16.1-SNAPSHOT?type=jar",
         "pkg:maven/org.sliceworkz/sliceworkz-eventstore-impl@0.16.1-SNAPSHOT?type=jar",
-        "pkg:maven/tools.jackson.core/jackson-databind@3.3.0?type=jar"
+        "pkg:maven/tools.jackson.core/jackson-databind@3.3.1?type=jar"
       ]
     }
   ]

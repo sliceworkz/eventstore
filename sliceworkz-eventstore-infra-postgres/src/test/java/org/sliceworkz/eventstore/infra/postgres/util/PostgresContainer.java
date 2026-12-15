@@ -239,20 +239,18 @@ public class PostgresContainer {
 			Path file = Files.createTempFile("eventstore-db", ".properties");
 			file.toFile().deleteOnExit();
 			// the ApplicationName goes in the URL: with a jdbcUrl-based HikariConfig that is what
-			// actually reaches the server. A "datasource." property is still needed for
-			// HikariConfigurationUtil to consider the section present at all.
+			// actually reaches the server. The sections hold HikariCP properties only, as the README's
+			// example does, so every builder test on this file reads such a section
 			String url = container.getJdbcUrl() + (container.getJdbcUrl().contains("?") ? "&" : "?");
 			Files.writeString(file, """
 				db.pooled.url=%1$sApplicationName=%2$s-pooled
 				db.pooled.username=%3$s
 				db.pooled.password=%4$s
 				db.pooled.maximumPoolSize=3
-				db.pooled.datasource.ApplicationName=%2$s-pooled
 				db.nonpooled.url=%1$sApplicationName=%2$s-nonpooled
 				db.nonpooled.username=%3$s
 				db.nonpooled.password=%4$s
 				db.nonpooled.maximumPoolSize=3
-				db.nonpooled.datasource.ApplicationName=%2$s-nonpooled
 				""".formatted(url, SELF_BUILT_POOL_MARKER, container.getUsername(), container.getPassword()));
 			System.setProperty("eventstore.db.config", file.toString());
 			return file;

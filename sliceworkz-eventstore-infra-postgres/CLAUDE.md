@@ -698,6 +698,15 @@ locks, schema and trigger repair, migrations, diagnosis SQL, measured plan behav
 - **Importing needs no DDL of its own**: `event_id` is a plain `UUID NOT NULL UNIQUE` and `event_timestamp` is nullable with a `CURRENT_TIMESTAMP` default, so both can be supplied explicitly. `importEvents` binds them per row, chunks statements at 5000 rows (8 params/row against the 65535-parameter wire ceiling) inside a single transaction, and matches `RETURNING` rows **by event_id** rather than by row order — with `ON CONFLICT` the returned rows are a subset of the input, so position in the result set means nothing. Conflicts are routed by constraint name from `PSQLException.getServerErrorMessage().getConstraint()`, not by matching message text
 - **Imported event ids must be UUIDs** (the `::uuid` cast); `importEvents` validates this up front to give a clear error rather than an opaque cast failure
 - **`timestamptz` keeps microseconds and rounds anything finer**, so a nanosecond-precision timestamp (as an in-memory store produces) lands up to half a microsecond away from where it started. This is the only lossy part of an inmem → Postgres → inmem round trip; `EventImportRoundTripTest` pins it down
+- **A `db.properties` section is present as soon as one key belongs to it**, a HikariCP property
+  (`db.pooled.url`) as much as a driver property (`db.pooled.datasource.sslmode`); a present section
+  without a `url` (or `dataSourceClassName`) is an `EventStorageException` naming it. The alternative —
+  counting only `datasource.` keys — loses because it reads the ordinary section, `url`/`username`/
+  `password`, as absent: `build()` fails for `pooled`, and a `nonpooled` one is dropped without a word,
+  putting the monitors on the pooled connections. For the unnamed `db.*` section a key with a further dot belongs to a named section and is
+  left alone. `HikariConfigurationUtilTest` and
+  `PostgresLifecycleTest.testTheMonitorsRunOnTheNonpooledSectionOfTheFile` pin it; the container's
+  `db.properties` holds HikariCP keys only, so every builder test reads such a section
 - **A `db.properties` *value* never reaches an error message or a log line — only the key does.** Every
   non-`datasource.` key goes through `HikariConfigurationUtil.setHikariProperty`, and
   `db.<name>.password` is one of them, so a value interpolated into a message is a database password in

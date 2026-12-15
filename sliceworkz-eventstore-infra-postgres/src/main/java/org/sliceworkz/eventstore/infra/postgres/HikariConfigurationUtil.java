@@ -20,6 +20,7 @@ package org.sliceworkz.eventstore.infra.postgres;
 import java.lang.reflect.Method;
 import java.util.Properties;
 
+import org.sliceworkz.eventstore.spi.EventStorageException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -53,51 +54,74 @@ public class HikariConfigurationUtil {
 	private static final Logger LOGGER = LoggerFactory.getLogger(HikariConfigurationUtil.class);
     
     /**
-     * Creates and populates a HikariConfig from Properties object
-     * 
-     * @param connectionName the name of the connection (e.g., "pooled", "nonpooled")
+     * Creates and populates a HikariConfig from the section of the properties named by {@code connectionName}.
+     * <p>
+     * <strong>A section is present when any key belongs to it</strong> — a HikariCP property
+     * ({@code db.pooled.url}) as much as a driver property ({@code db.pooled.datasource.sslmode}). A
+     * section of HikariCP properties alone is the ordinary one; reading it as absent would fail
+     * {@code build()} for a {@code pooled} section, and for a {@code nonpooled} section would put the
+     * LISTEN/NOTIFY monitors on the pooled connections without a word, which behind a transaction pooler is
+     * exactly what the separate section is there to prevent.
+     * <p>
+     * A key belongs to the section when what follows the prefix is a single name (a HikariCP property) or
+     * starts with {@code datasource.}. For the unnamed section ({@code db.*}) a longer remainder is a key of
+     * a named section ({@code db.pooled.url}) and is left alone; within a named section it is logged and
+     * ignored, as an unknown HikariCP property is.
+     * <p>
+     * A section that is present must say where the database is, through {@code url} (or a HikariCP
+     * {@code dataSourceClassName}); one that does not is refused here, naming the section, rather than by
+     * HikariCP when the pool is created.
+     *
+     * @param connectionName the name of the section (e.g., "pooled", "nonpooled"); null for the unnamed {@code db.*} section
      * @param props the Properties object containing configuration
-     * @return configured HikariConfig instance
+     * @return the configuration of the section, or null when no key belongs to it
+     * @throws EventStorageException when the section is present and names no database
      */
     public static HikariConfig createConfig(String connectionName, Properties props) {
         HikariConfig config = new HikariConfig();
         String prefix = "db." + (connectionName==null?"":(connectionName + "."));
         String datasourcePrefix = prefix + "datasource.";
-        
+
         LOGGER.info("loading db properties with prefix '{}'", prefix);
-        
+
         boolean propertiesFound = false;
-        
+
         for (String key : props.stringPropertyNames()) {
             if (!key.startsWith(prefix)) {
                 continue;
             }
-            
+
             String value = props.getProperty(key);
-            
+
             if (key.startsWith(datasourcePrefix)) {
-                // Handle datasource properties
-                String dsPropertyName = key.substring(datasourcePrefix.length());
-                config.addDataSourceProperty(dsPropertyName, value);
-                
+                // a property for the JDBC driver
+                config.addDataSourceProperty(key.substring(datasourcePrefix.length()), value);
                 propertiesFound = true;
             } else {
-                // Handle HikariConfig properties
                 String propertyName = key.substring(prefix.length());
+                if (propertyName.contains(".")) {
+                    if (connectionName != null) {
+                        LOGGER.warn("ignoring db property '{}': not a HikariCP property and not under '{}'", key, datasourcePrefix);
+                    }
+                    // in the unnamed section, a key of a named one
+                    continue;
+                }
+                // a HikariCP property
                 setHikariProperty(config, propertyName, value);
+                propertiesFound = true;
             }
         }
-        
-        HikariConfig result = null;
-        if ( propertiesFound ) {
-        	result = config; 
-        } else {
+
+        if ( !propertiesFound ) {
             LOGGER.info("no configuration found in db properties with prefix '{}'", prefix);
+            return null;
         }
-        
-        return result;
+        if ( config.getJdbcUrl() == null && config.getDataSourceClassName() == null ) {
+            throw new EventStorageException("database configuration section '%s' names no database: set '%surl'".formatted(prefix, prefix));
+        }
+        return config;
     }
-    
+
     /**
      * Sets a property on HikariConfig using reflection to find the appropriate setter.
      * <p>

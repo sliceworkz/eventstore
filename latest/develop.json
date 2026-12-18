@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-17T08:20:12+01:00",
+  "runAt": "2026-12-18T07:39:58+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "develop",
   "commit": "1a03d56a563832cd68d0b81b4d4c088b85a7a60f",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/49999732442",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/50241727626",
   "dryRun": false,
   "projectVersion": "0.17.0-SNAPSHOT",
   "policy": {
@@ -399,7 +399,7 @@
       ],
       "own": false,
       "group": null,
-      "newest": "1.6.8"
+      "newest": "1.6.10"
     },
     {
       "ecosystem": "maven",
@@ -415,10 +415,28 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [],
+  "updates": [
+    {
+      "ecosystem": "maven",
+      "name": "logback.version",
+      "where": "sliceworkz-eventstore-benchmark/pom.xml",
+      "current": "1.6.8",
+      "kind": "property",
+      "artifacts": [
+        "ch.qos.logback:logback-classic"
+      ],
+      "own": false,
+      "group": null,
+      "level": "patch",
+      "target": "1.6.10",
+      "outcome": "held-back",
+      "eligibleFrom": "2026-12-18T21:37:50+00:00",
+      "reason": "cooldown"
+    }
+  ],
   "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-17T07:21:44+00:00",
+  "pullRequestsReadAt": "2026-12-18T06:42:04+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],

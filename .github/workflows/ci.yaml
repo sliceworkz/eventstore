@@ -48,7 +48,7 @@ jobs:
       CLOUDREPO_PASSWORD: ${{ secrets.CLOUDREPO_PASSWORD }}
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     # Grype, the vulnerability scanner, with its database (about 3 GB unpacked) downloading in the
     # background while the build runs; scan.sh waits for it (.github/vulnerability-scan/scan.sh)
     - name: Install Grype
@@ -56,7 +56,7 @@ jobs:
     - name: Download the vulnerability database
       run: .github/vulnerability-scan/scan.sh prefetch
     - name: Set up JDK 21
-      uses: actions/setup-java@v6
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         java-version: '21'
         distribution: 'temurin'
@@ -83,7 +83,7 @@ jobs:
     # The SBOMs of this commit, for the nightly dependency pipeline: it scans these instead of building the
     # branch again. The paths are those of .github/vulnerability-scan/targets
     - name: Keep the SBOMs
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: sboms
         path: |
@@ -97,7 +97,7 @@ jobs:
       run: .github/vulnerability-scan/scan.sh project gate
     - name: Keep the vulnerability reports
       if: always()
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: vulnerability-reports
         path: ${{ runner.temp }}/vulnerability-scan/reports/

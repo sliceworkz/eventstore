@@ -37,7 +37,7 @@ what it depends on outside the code, and why it is built the way it is.
 | **VEX** (Vulnerability Exploitability eXchange) | A statement about one vulnerability in one package version **in our product**: "not affected" (it is there but cannot be exploited here, and why), "affected" (it is there and we accept it for now, and what we do about it), "fixed". Ours is `.vex/openvex.json`, in the [OpenVEX](https://openvex.dev) format. The scanner reads it, so a decision taken once is not asked again. |
 | **Attestation** | A signed statement about a file: "this SBOM describes this jar", "this file was built by this workflow from this commit" (**provenance**). Whoever holds the file can check it was made by our workflow and not changed since. |
 | **Dependabot** | GitHub's service that watches our dependencies and opens a pull request when a new version comes out (version updates, on a weekly schedule), and at once when a vulnerability is published in one we use (security updates). |
-| **Cooldown** | A new version is only proposed once it has been out for a while (a day for the nightly pipeline, a few days for Dependabot), so a broken or tampered release can be noticed and pulled before it reaches us. |
+| **Cooldown** | A new version is only proposed once it has been out for a while (a day, for the nightly pipeline and for Dependabot alike), so a broken or tampered release can be noticed and pulled before it reaches us. |
 
 ## How it fits together
 

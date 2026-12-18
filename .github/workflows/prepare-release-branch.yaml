@@ -50,11 +50,11 @@ jobs:
       
       - name: Calculate new versions
         id: new_versions
+        env:
+          MAJOR: ${{ steps.current_version.outputs.major }}
+          MINOR: ${{ steps.current_version.outputs.minor }}
+          BUMP_TYPE: ${{ inputs.bump_type }}
         run: |
-          MAJOR=${{ steps.current_version.outputs.major }}
-          MINOR=${{ steps.current_version.outputs.minor }}
-          BUMP_TYPE=${{ github.event.inputs.bump_type }}
-          
           # Release version (same as current)
           RELEASE_MAJOR=$MAJOR
           RELEASE_MINOR=$MINOR
@@ -72,14 +72,17 @@ jobs:
           echo "release_minor=$RELEASE_MINOR" >> $GITHUB_OUTPUT
           echo "next_major=$NEXT_MAJOR" >> $GITHUB_OUTPUT
           echo "next_minor=$NEXT_MINOR" >> $GITHUB_OUTPUT
+          echo "release_branch=release/$RELEASE_MAJOR.$RELEASE_MINOR" >> $GITHUB_OUTPUT
+          echo "next_version=$NEXT_MAJOR.$NEXT_MINOR.0-SNAPSHOT" >> $GITHUB_OUTPUT
           
           echo "Release version: $RELEASE_MAJOR.$RELEASE_MINOR"
           echo "Next dev version: $NEXT_MAJOR.$NEXT_MINOR"
       
       - name: Create and checkout release branch
+        env:
+          RELEASE_BRANCH: ${{ steps.new_versions.outputs.release_branch }}
         run: |
-          RELEASE_BRANCH="release/${{ steps.new_versions.outputs.release_major }}.${{ steps.new_versions.outputs.release_minor }}"
-          git checkout -b $RELEASE_BRANCH
+          git checkout -b "$RELEASE_BRANCH"
           echo "Created branch: $RELEASE_BRANCH"
       
       # The App's token: what it pushes starts CI on the new release branch and on develop, which a push with
@@ -124,26 +127,34 @@ jobs:
           git checkout develop
       
       - name: Set next development version on develop
+        env:
+          NEXT_VERSION: ${{ steps.new_versions.outputs.next_version }}
         run: |
-          NEXT_VERSION="${{ steps.new_versions.outputs.next_major }}.${{ steps.new_versions.outputs.next_minor }}.0-SNAPSHOT"
-          mvn versions:set -DnewVersion=$NEXT_VERSION -DprocessAllModules
+          mvn versions:set -DnewVersion="$NEXT_VERSION" -DprocessAllModules
           mvn versions:commit
       
       - name: Commit next development version
+        env:
+          NEXT_VERSION: ${{ steps.new_versions.outputs.next_version }}
         run: |
           git add .
-          git commit -m "bump version to ${{ steps.new_versions.outputs.next_major }}.${{ steps.new_versions.outputs.next_minor }}.0-SNAPSHOT"
+          git commit -m "bump version to $NEXT_VERSION"
       
       # The release branch and develop in one atomic push: both land or neither does, so a refused push
       # leaves nothing behind and the workflow can simply be run again
       - name: Push the release branch and develop
         env:
           APP_TOKEN: ${{ steps.app.outputs.token }}
+          RELEASE_BRANCH: ${{ steps.new_versions.outputs.release_branch }}
         run: |
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)" push --atomic origin "release/${{ steps.new_versions.outputs.release_major }}.${{ steps.new_versions.outputs.release_minor }}" develop
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)" push --atomic origin "$RELEASE_BRANCH" develop
 
       - name: Summary
+        env:
+          RELEASE_BRANCH: ${{ steps.new_versions.outputs.release_branch }}
+          RELEASE_VERSION: ${{ steps.new_versions.outputs.release_major }}.${{ steps.new_versions.outputs.release_minor }}.0-SNAPSHOT
+          NEXT_VERSION: ${{ steps.new_versions.outputs.next_version }}
         run: |
-          echo "✅ Release branch created: release/${{ steps.new_versions.outputs.release_major }}.${{ steps.new_versions.outputs.release_minor }}"
-          echo "✅ Release version set to: ${{ steps.new_versions.outputs.release_major }}.${{ steps.new_versions.outputs.release_minor }}.0-SNAPSHOT"
-          echo "✅ Develop version bumped to: ${{ steps.new_versions.outputs.next_major }}.${{ steps.new_versions.outputs.next_minor }}.0-SNAPSHOT"
+          echo "✅ Release branch created: $RELEASE_BRANCH"
+          echo "✅ Release version set to: $RELEASE_VERSION"
+          echo "✅ Develop version bumped to: $NEXT_VERSION"

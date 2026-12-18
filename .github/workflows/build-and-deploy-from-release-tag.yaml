@@ -43,9 +43,12 @@ jobs:
           server-username-env-var: MAVEN_CENTRAL_USERNAME
           server-password-env-var: MAVEN_CENTRAL_PASSWORD
 
+      # The key reaches the script through the environment, never pasted into its text
       - name: Import GPG key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
-          echo "${{ secrets.GPG_PRIVATE_KEY }}" | base64 --decode | gpg --batch --import
+          printf '%s' "$GPG_PRIVATE_KEY" | base64 --decode | gpg --batch --import
           gpg --list-secret-keys --keyid-format LONG
 
       - name: Extract version from tag
@@ -76,7 +79,7 @@ jobs:
         run: |
           PREVIOUS_TAG=$( git tag --list 'v*.*.*' --sort=-v:refname \
                           | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' \
-                          | awk -v current="${{ github.ref_name }}" \
+                          | awk -v current="$GITHUB_REF_NAME" \
                                 'found { print; exit } $0 == current { found = 1 }' )
 
           if [ -n "$PREVIOUS_TAG" ]; then
@@ -90,16 +93,18 @@ jobs:
       - name: Create GitHub Release
         run: |
           BASELINE=()
-          if [ -n "${{ steps.previous_tag.outputs.PREVIOUS_TAG }}" ]; then
-            BASELINE=( --notes-start-tag "${{ steps.previous_tag.outputs.PREVIOUS_TAG }}" )
+          if [ -n "$PREVIOUS_TAG" ]; then
+            BASELINE=( --notes-start-tag "$PREVIOUS_TAG" )
           fi
 
-          gh release create ${{ github.ref_name }} \
-            --title "Release ${{ steps.get_version.outputs.VERSION }}" \
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Release $VERSION" \
             --generate-notes \
             "${BASELINE[@]}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREVIOUS_TAG: ${{ steps.previous_tag.outputs.PREVIOUS_TAG }}
+          VERSION: ${{ steps.get_version.outputs.VERSION }}
 
       # The software bill of materials of this release, as the EU Cyber Resilience Act
       # asks for: the CycloneDX aggregate the Maven build wrote over the runtime library
@@ -108,10 +113,12 @@ jobs:
       # carries its own SBOM to the Maven repository, deployed above as its "cyclonedx"
       # classifier.
       - name: Collect the SBOM
+        env:
+          VERSION: ${{ steps.get_version.outputs.VERSION }}
         run: |
           mkdir -p sbom
-          cp target/bom.json "sbom/sliceworkz-eventstore-${{ steps.get_version.outputs.VERSION }}.cdx.json"
-          cp sliceworkz-eventstore-testing/target/bom.json "sbom/sliceworkz-eventstore-testing-${{ steps.get_version.outputs.VERSION }}.cdx.json"
+          cp target/bom.json "sbom/sliceworkz-eventstore-$VERSION.cdx.json"
+          cp sliceworkz-eventstore-testing/target/bom.json "sbom/sliceworkz-eventstore-testing-$VERSION.cdx.json"
 
       # Signed build provenance for the SBOM: binds it to this commit and this workflow
       # run, verifiable with 'gh attestation verify <file> --repo sliceworkz/eventstore'.
@@ -161,6 +168,6 @@ jobs:
           if-no-files-found: ignore
 
       - name: Attach the SBOM to the GitHub release
-        run: gh release upload ${{ github.ref_name }} sbom/*.cdx.json
+        run: gh release upload "$GITHUB_REF_NAME" sbom/*.cdx.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

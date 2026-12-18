@@ -14,6 +14,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # A new version is proposed once it has been out for a day, as the nightly dependency pipeline waits too, so a
+    # broken or tampered release can be pulled before it reaches us. Security updates are not held back by it
+    cooldown:
+      default-days: 1
     groups:
       github-actions:
         patterns: ["*"]
@@ -23,3 +27,7 @@ updates:
     directory: "/.github/vulnerability-scan"
     schedule:
       interval: "weekly"
+    # A new version is proposed once it has been out for a day, as the nightly dependency pipeline waits too, so a
+    # broken or tampered release can be pulled before it reaches us. Security updates are not held back by it
+    cooldown:
+      default-days: 1

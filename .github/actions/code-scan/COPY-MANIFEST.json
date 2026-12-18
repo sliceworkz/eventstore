@@ -1,0 +1,22 @@
+{
+  "source": "sliceworkz/software-factory",
+  "version": "v1.13.0",
+  "commit": "817be0a25af715f469fd99b139c9c251a44a74d5",
+  "files": {
+    "README.md": "581f142fa85af9fd63ea6145f36b4f298b8e5fabe5c6b7d4f2130227fa98f5c8",
+    "action.yml": "e88197ac0dbb5a2206b3f1e919bfc444bf2ff32c40b1280a34fa9007c8c5adc4",
+    "code_scan/__init__.py": "13c88f8c08df7a903744560f0c068257a14d15e03ee110f7e2d2d014173c841f",
+    "code_scan/__main__.py": "30e892fae81801e53fa10dd4ca7d57c02a2f00ceeffec9427b9436aba0cf2b02",
+    "code_scan/config.py": "89cf480d19c9ebaa59f9f9ff3cec75866262dc202e856dbc5740c8e6b68329ba",
+    "code_scan/distribution.py": "54da045195e0745773b3275c38171b8e2a259ae72ab35af1480158eb43ac3a46",
+    "code_scan/findings.py": "d2a1a83a7e03f3ae4068e050486577b6aba5bab1f02da643038e8fab69c4a9d8",
+    "code_scan/report.py": "acfb00b190a9a4d2f61c429377f5d749fc781f9910208a168bdc4ce4b3727362",
+    "code_scan/rules.lock": "e4eabdab1dffa0f60db53b89e4f62d8b419314c45d5451563f526f7551a3bb06",
+    "code_scan/rules.py": "8011f50064f854cd8331c22bd2a1cc0483d7ea5a37689b83230957b9f4dd02da",
+    "code_scan/runner.py": "7a6deaefc59ad5d863e1f32483ffb12ee6b5aaa3f1fdd978dad10a33591a6dd2",
+    "code_scan/sarif.py": "0b26de9489ead7f13dbd2afab01afdf2ebafa2aa771d1cdc2091edcfb6017c32",
+    "code_scan/semgrep/Dockerfile": "5dc8f30974fc06a6887bc81d48aaca8d6572330d9409eee9726ed2019dc629bc",
+    "code_scan/sliceworkz-rules/README.md": "2ce3a106bdb80109ad1842927b285c7358f84b9dae7486f176cd26ebd3e54947",
+    "requirements.txt": "806a38691bddd0af4740c63dec64c7032758f5d7a43084e0665ad4b2fdddb995"
+  }
+}

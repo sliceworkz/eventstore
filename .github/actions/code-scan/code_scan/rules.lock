@@ -1,0 +1,21 @@
+# The community rules every code scan runs, at one commit, fetched when a scan runs and never committed into this
+# repository: the Semgrep Rules License allows using them, not redistributing them. A new commit reaches the
+# repositories with a release of the Software Factory (RELEASING.md), like every other change that runs.
+repository: https://github.com/semgrep/semgrep-rules
+commit: bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3   # 14 December 2026
+# The rule sets a repository can name in its .github/code-scan.yaml, each the folders of the rules it takes
+rulesets:
+  bash: [bash]
+  dockerfile: [dockerfile]
+  html: [html]
+  java: [java]
+  javascript: [javascript]
+  python: [python]
+  secrets: [generic/secrets]
+  typescript: [typescript]
+  generic/nginx: [generic/nginx]
+  yaml/github-actions: [yaml/github-actions]
+  yaml/kubernetes: [yaml/kubernetes]
+# Never taken, wherever they are: rules that flag a construct for a human to look at rather than a likely defect,
+# and report too much to read in every build
+exclude-folders: [audit]

@@ -37,7 +37,7 @@ what it depends on outside the code, and why it is built the way it is.
 | **VEX** (Vulnerability Exploitability eXchange) | A statement about one vulnerability in one package version **in our product**: "not affected" (it is there but cannot be exploited here, and why), "affected" (it is there and we accept it for now, and what we do about it), "fixed". Ours is `.vex/openvex.json`, in the [OpenVEX](https://openvex.dev) format. The scanner reads it, so a decision taken once is not asked again. |
 | **Attestation** | A signed statement about a file: "this SBOM describes this jar", "this file was built by this workflow from this commit" (**provenance**). Whoever holds the file can check it was made by our workflow and not changed since. |
 | **Dependabot** | GitHub's service that watches our dependencies and opens a pull request when a new version comes out (version updates, on a weekly schedule), and at once when a vulnerability is published in one we use (security updates). |
-| **Cooldown** | A new version is only proposed once it has been out for a while (a day for the nightly pipeline, a few days for Dependabot), so a broken or tampered release can be noticed and pulled before it reaches us. |
+| **Cooldown** | A new version is only proposed once it has been out for a while (a day, for the nightly pipeline and for Dependabot alike), so a broken or tampered release can be noticed and pulled before it reaches us. |
 
 ## How it fits together
 
@@ -194,6 +194,8 @@ schedule of the policy, and its runs and logs are there. What it does is in `.gi
 
 - **The GitHub Actions** the workflows use (`actions/checkout`, `actions/setup-java`, …), in one pull request a week.
   Its build runs the CI workflow with them; the release workflows only run at the next release, so look at that one.
+  Each is pinned by commit, with its version in a comment (`actions/checkout@<commit> # v7.0.1`), and Dependabot
+  moves both.
 - **Grype itself**, through `.github/vulnerability-scan/Dockerfile`. Merge these when they are green and do not let
   them wait: a newer Grype matches packages better, and once Anchore moves its database to a format an old Grype
   cannot read, the scan stops getting new data.
@@ -243,6 +245,11 @@ Enable workflow*).
   clean while users still run the vulnerable version.
 - **Issues, not a red workflow, report findings.** A failing scheduled run only e-mails whoever last changed the workflow,
   and reads as a broken build.
+- **Third-party actions are pinned by commit; the Software Factory is used by its tag.** A tag can be moved by
+  whoever controls the action's repository, and a workflow running a moved tag runs that code with our secrets: a
+  commit cannot be moved. The Software Factory's `@v1` is ours, and moving it is how its releases reach the
+  repositories (its RELEASING.md); the reusable workflow also names its own ref, which a commit cannot hold. Who may
+  move `v1` is limited by a tag ruleset on `sliceworkz/software-factory` (its RELEASING.md).
 - **Grype is pinned**, and updated through Dependabot, so a new Grype release cannot change a release build's verdict
   unannounced; its database is not pinned, since being current is the point.
 - **The vulnerability database is not cached.** It downloads while Maven builds, so it costs no time, and a cached copy

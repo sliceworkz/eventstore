@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-18T07:39:58+01:00",
+  "runAt": "2026-12-19T00:19:11+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "develop",
-  "commit": "1a03d56a563832cd68d0b81b4d4c088b85a7a60f",
+  "commit": "776faa1e10c6e6ce8d6833c5b17edf74e9e33972",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/50241727626",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/50409160689",
   "dryRun": false,
   "projectVersion": "0.17.0-SNAPSHOT",
   "policy": {
@@ -228,7 +228,7 @@
       ],
       "own": false,
       "group": null,
-      "newest": "4.4.0"
+      "newest": "4.4.1"
     },
     {
       "ecosystem": "maven",
@@ -418,6 +418,23 @@
   "updates": [
     {
       "ecosystem": "maven",
+      "name": "awaitility.version",
+      "where": "sliceworkz-eventstore-parent-pom/pom.xml",
+      "current": "4.4.0",
+      "kind": "property",
+      "artifacts": [
+        "org.awaitility:awaitility"
+      ],
+      "own": false,
+      "group": null,
+      "level": "patch",
+      "target": "4.4.1",
+      "outcome": "held-back",
+      "eligibleFrom": "2026-12-19T07:21:04+00:00",
+      "reason": "cooldown"
+    },
+    {
+      "ecosystem": "maven",
       "name": "logback.version",
       "where": "sliceworkz-eventstore-benchmark/pom.xml",
       "current": "1.6.8",
@@ -429,14 +446,42 @@
       "group": null,
       "level": "patch",
       "target": "1.6.10",
-      "outcome": "held-back",
-      "eligibleFrom": "2026-12-18T21:37:50+00:00",
-      "reason": "cooldown"
+      "action": "merge",
+      "batch": "auto",
+      "published": "2026-12-17",
+      "outcome": "planned"
     }
   ],
-  "batches": [],
+  "batches": [
+    {
+      "key": "auto",
+      "branch": "deps/develop/auto",
+      "action": "merge",
+      "level": "merge",
+      "transitive": false,
+      "commit": "a13005a2c39de675cfdc88f7b120158b83f91e9e",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 337,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "logback.version",
+          "where": "sliceworkz-eventstore-benchmark/pom.xml",
+          "level": "patch",
+          "from": "1.6.8",
+          "to": "1.6.10",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": [],
+      "mergedAt": "2026-12-18T23:30:30Z"
+    }
+  ],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-18T06:42:04+00:00",
+  "pullRequestsReadAt": "2026-12-18T23:30:50+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -444,8 +489,8 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-17T06:19:49Z",
-    "sbomOrigin": "ci-artifact (run 49640759846)",
+    "dbBuilt": "2026-12-18T06:20:06Z",
+    "sbomOrigin": "ci-artifact (run 50407439439)",
     "sboms": [
       "library",
       "test-kit"

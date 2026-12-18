@@ -1,0 +1,96 @@
+name: Software factory code scan
+description: >
+  Scans the checked-out repository with Semgrep CE and the rules of sliceworkz/software-factory at the ref this
+  action was used at, as its .github/code-scan.yaml configures: annotations on the findings' lines, the job summary,
+  the code-scan-reports artifact and, where asked, GitHub code scanning. Check the repository out with fetch-depth: 0,
+  so a pull request's scan can report only what it adds. A repository that cannot use this action (a public one, a
+  project generated from a template) runs the copy the Software Factory keeps in it: uses: ./.github/actions/code-scan.
+inputs:
+  config:
+    description: The configuration, relative to the repository root.
+    default: .github/code-scan.yaml
+  fail-on:
+    description: "The gate: none, error, warning or info (each with the levels above it)."
+    default: none
+  upload-sarif:
+    description: "Hand the findings to GitHub code scanning (needs security-events: write); for public repositories."
+    default: "false"
+  reports-name:
+    description: The name of the artifact with findings.json, the SARIF and Semgrep's own JSON.
+    default: code-scan-reports
+outputs:
+  findings:
+    description: The number of findings reported.
+    value: ${{ steps.scan.outputs.findings }}
+  errors:
+    description: The number of findings of severity error.
+    value: ${{ steps.scan.outputs.errors }}
+  findings-json:
+    description: The path of findings.json.
+    value: ${{ steps.scan.outputs.findings-json }}
+runs:
+  using: composite
+  steps:
+    - name: Code scan
+      id: scan
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        CONFIG: ${{ inputs.config }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        # on a pull request only what it adds is reported, against the commit it is based on
+        BASELINE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        if [ -f "$ACTION_PATH/COPY-MANIFEST.json" ]; then
+          root="$ACTION_PATH"   # a copy the Software Factory keeps in this repository; checked below
+        else
+          root="$(cd "$ACTION_PATH/../../.." && pwd)"
+        fi
+        if python3 -c 'import yaml' 2>/dev/null; then
+          python=python3
+        else
+          python3 -m venv "$RUNNER_TEMP/code-scan-venv"
+          "$RUNNER_TEMP/code-scan-venv/bin/pip" install --quiet --require-hashes --only-binary :all: -r "$root/requirements.txt"
+          python="$RUNNER_TEMP/code-scan-venv/bin/python"
+        fi
+        if [ "$root" = "$ACTION_PATH" ]; then
+          PYTHONPATH="$root" "$python" -m code_scan verify-copy "$root"
+        fi
+        baseline=()
+        if [ -n "$BASELINE" ]; then
+          if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            echo "::error title=code scan::check the repository out with fetch-depth: 0, so the pull request's scan can compare with its base"
+            exit 2
+          fi
+          baseline=(--baseline-commit "$BASELINE")
+        fi
+        set +e
+        PYTHONPATH="$root" "$python" -m code_scan scan --repo . --config "$CONFIG" --out "$RUNNER_TEMP/code-scan-reports" \
+          --rules-cache "$RUNNER_TEMP/code-scan-rules" --fail-on "$FAIL_ON" "${baseline[@]}"
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        # a scan that found something the gate does not stop still succeeds; the reports are uploaded either way
+        if [ "$code" -ge 2 ]; then exit "$code"; fi
+    - name: Code scan reports
+      if: ${{ !cancelled() && steps.scan.outputs.exit-code != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.reports-name }}
+        path: ${{ runner.temp }}/code-scan-reports
+        retention-days: 30
+        if-no-files-found: ignore
+    - name: Code scanning
+      if: ${{ !cancelled() && inputs.upload-sarif == 'true' && steps.scan.outputs.exit-code != '' }}
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      with:
+        sarif_file: ${{ runner.temp }}/code-scan-reports/code-scan.sarif
+        category: semgrep
+    - name: Gate
+      if: ${{ steps.scan.outputs.exit-code == '1' }}
+      shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        echo "::error title=code scan::findings at or above '$FAIL_ON': see the annotations and the job summary"
+        exit 1

@@ -10,6 +10,10 @@ This repository is public, so it cannot use the Software Factory's action, which
 keeps a copy in `.github/actions/code-scan/`, which the Software Factory replaces through a pull request with each of
 its releases. **Never edit the copy**: the action refuses to run a copy that differs from its manifest.
 
+*Release 2 · Tag* scans the release too, before anything is built or changed: the commit about to be released,
+whole. A scan that cannot run stops the release with nothing changed, so no release goes out unscanned; its findings
+are in that run's summary and `code-scan-reports` artifact, and block nothing yet.
+
 ## What is scanned here
 
 `.github/code-scan.yaml` names the rule sets: Java, Python, Bash, Dockerfiles, the GitHub Actions workflows, and

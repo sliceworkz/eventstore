@@ -1,0 +1,10 @@
+# What the code scan of this repository runs (CODE-SCANNING.md; the reference is docs/code-scanning.md in
+# sliceworkz/software-factory). Every rule left out says why; a finding judged harmless in one place is suppressed on
+# its line instead: nosemgrep: <rule id> -- <why>
+rulesets: [java, python, bash, dockerfile, yaml/github-actions, secrets]
+exclude-rules:
+  - id: python.lang.correctness.common-mistakes.string-concat-in-list
+    reason: the strings concatenated in a list are long messages split over lines on purpose, each checked
+paths:
+  # tests hold deliberately bad input; the copy of the code scan is the Software Factory's, scanned there
+  ignore: ["**/src/test/**", ".github/actions/code-scan/**"]

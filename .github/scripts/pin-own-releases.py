@@ -21,6 +21,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+# nosemgrep: use-defused-xml -- parses this repository's own pom files and the runner's Maven settings, never input from outside
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -55,6 +56,7 @@ def snapshot_properties(root_pom):
 
 
 def reactor_poms(project_dir):
+    # nosemgrep: use-defused-xml-parse -- this repository's own pom files
     return [ET.parse(pom) for pom in sorted(project_dir.rglob("pom.xml"))
             if not any(part in ("target", "node_modules") for part in pom.relative_to(project_dir).parts)]
 
@@ -100,6 +102,7 @@ def credentials(settings_path):
         return {}
     expand = lambda v: re.sub(r"\$\{env\.(\w+)\}", lambda m: os.environ.get(m.group(1), ""), v or "")
     servers = {}
+    # nosemgrep: use-defused-xml-parse -- the runner's own Maven settings
     for server in ET.parse(settings_path).iter():
         if local(server.tag) == "server":
             servers[child_text(server, "id")] = (expand(child_text(server, "username")),
@@ -155,6 +158,7 @@ def main():
 
     project_dir = Path(args.project_dir).resolve()
     pom_path = project_dir / "pom.xml"
+    # nosemgrep: use-defused-xml-parse -- this repository's own root pom
     root_pom = ET.parse(pom_path)
     repos, creds = repositories(root_pom), credentials(Path(args.settings))
 

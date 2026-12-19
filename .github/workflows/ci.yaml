@@ -102,3 +102,18 @@ jobs:
         name: vulnerability-reports
         path: ${{ runner.temp }}/vulnerability-scan/reports/
         if-no-files-found: ignore
+
+  code-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write   # for the SARIF upload to GitHub code scanning, this job only
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+    # the Software Factory's code scan, copied here: a public repository cannot use the private one's action
+    - uses: ./.github/actions/code-scan
+      with:
+        upload-sarif: "true"

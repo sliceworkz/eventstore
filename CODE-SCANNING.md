@@ -12,7 +12,9 @@ its releases. **Never edit the copy**: the action refuses to run a copy that dif
 
 *Release 2 · Tag* scans the release too, before anything is built or changed: the commit about to be released,
 whole. A scan that cannot run stops the release with nothing changed, so no release goes out unscanned; its findings
-are in that run's summary and `code-scan-reports` artifact, and block nothing yet.
+are in that run's summary and `code-scan-reports` artifact, and block nothing yet. *Release 3 · Publish* scans the tag
+again and attaches its `findings.json` to the GitHub release, beside the SBOM: the record of what the release was
+scanned with and found.
 
 ## What is scanned here
 

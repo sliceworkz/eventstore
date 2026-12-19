@@ -25,6 +25,16 @@ jobs:
           # the release notes baseline is derived from the tag list, which a
           # shallow checkout does not fetch
           fetch-depth: 0
+
+      # The code scan of the tagged commit (CODE-SCANNING.md), first, on the clean checkout. It does not hold the
+      # publication up: Release 2 · Tag scanned this commit before tagging it. Its findings.json is attached to the
+      # GitHub release below, beside the SBOM: the record of what the release was scanned with and found, which the
+      # Software Supply Chain Status page reads
+      - name: Scan the release's code
+        id: code-scan
+        continue-on-error: true
+        # the Software Factory's code scan, copied here: a public repository cannot use the private one's action
+        uses: ./.github/actions/code-scan
       
       # Grype, the vulnerability scanner, with its database (about 3 GB unpacked) downloading in the
       # background while the build runs; scan.sh waits for it (.github/vulnerability-scan/scan.sh)
@@ -171,3 +181,15 @@ jobs:
         run: gh release upload "$GITHUB_REF_NAME" sbom/*.cdx.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The code scan of the release beside its SBOM, as <name>-<version>.code-scan.json; a scan that could not run
+      # leaves the release without it, which the status page says
+      - name: Attach the code scan to the GitHub release
+        if: steps.code-scan.outputs.findings-json != ''
+        run: |
+          asset="sliceworkz-${GITHUB_REPOSITORY#*/}-${GITHUB_REF_NAME#v}.code-scan.json"
+          cp "$FINDINGS" "$RUNNER_TEMP/$asset"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/$asset"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FINDINGS: ${{ steps.code-scan.outputs.findings-json }}

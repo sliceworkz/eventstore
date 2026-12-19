@@ -91,10 +91,12 @@ jobs:
       # be released, whole, with this branch's .github/code-scan.yaml. A scan that cannot run (no configuration, a
       # configuration it refuses, Semgrep failing) stops the release here, with no commit, tag or version bump, so
       # no release goes out unscanned. Its findings are reported in the job summary and the code-scan-reports
-      # artifact, and block nothing yet.
+      # artifact, and one of severity error stops the release the same way.
       # the Software Factory's code scan, copied here: a public repository cannot use the private one's action
       - name: Scan the release's code
         uses: ./.github/actions/code-scan
+        with:
+          fail-on: error
 
       # The vulnerability gate, before anything is changed: a release with a known High or Critical
       # vulnerability that has a fix stops here, with no commit, tag or version bump, so its version

@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-19T00:43:17+01:00",
+  "runAt": "2026-12-19T07:16:16+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "develop",
   "commit": "9cb5602049e053a55b7fe4d058096153bb62511a",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/50412425442",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/50453284593",
   "dryRun": false,
   "projectVersion": "0.17.0-SNAPSHOT",
   "policy": {
@@ -436,7 +436,7 @@
   ],
   "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-18T23:45:08+00:00",
+  "pullRequestsReadAt": "2026-12-19T06:18:23+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],

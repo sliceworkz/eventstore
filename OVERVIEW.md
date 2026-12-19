@@ -4,7 +4,7 @@ Written by the nightly dependency pipeline after every run (sliceworkz/software-
 
 | Branch | Last run | Head | Critical | High | Medium | Low | Blocking | Released version | Open PRs | Unreleased updates | SBOMs |
 |---|---|---|---:|---:|---:|---:|---:|---|---:|---|---|
-| [`develop`](#develop) | 2026-12-19T00:43:17+01:00 | `9cb5602049` | 0 | 0 | 0 | 0 | 0 | - | 0 | - | ci-artifact (run 50410785961) |
+| [`develop`](#develop) | 2026-12-19T07:16:16+01:00 | `9cb5602049` | 0 | 0 | 0 | 0 | 0 | - | 0 | - | ci-artifact (run 50410785961) |
 | [`release/0.16`](#release016) | 2026-12-19T07:10:12+01:00 | `ec7bb5e67e` | 0 | 0 | 0 | 0 | 0 | v0.16.0: none critical/high | 0 | **2 since v0.16.0**, can be released | ci-artifact (run 50451655959) |
 
 ## develop

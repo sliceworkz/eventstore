@@ -25,11 +25,6 @@ secrets. Tests (`src/test`) are not scanned, nor the copy of the code scan, whic
 
 **Findings suppressed on their line**, each with its reason in the `nosemgrep` comment there: `ElementTree` on this repository's own pom files (`.github/scripts/pin-own-releases.py`).
 
-**Open**, and why:
-
-- `open()` without an encoding in `.github/vulnerability-scan/rescan-releases.py`. That file is identical in
-  eventstore, eventmodeling, dashboard, plugins and modeler, so it is fixed in all five at once.
-
 ## Dealing with a finding
 
 Fix it; or, when it is harmless in that one place, suppress it on its line with

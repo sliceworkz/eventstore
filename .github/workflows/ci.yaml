@@ -116,4 +116,5 @@ jobs:
     # the Software Factory's code scan, copied here: a public repository cannot use the private one's action
     - uses: ./.github/actions/code-scan
       with:
+        fail-on: error
         upload-sarif: "true"

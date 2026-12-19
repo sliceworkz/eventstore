@@ -1,7 +1,7 @@
 # Code scanning
 
 Every push and pull request is scanned with Semgrep CE by the code scan of the Sliceworkz Software Factory, in the
-`code-scan` job of `.github/workflows/ci.yaml`. It reports and blocks nothing yet: annotations on the findings' lines, the job summary,
+`code-scan` job of `.github/workflows/ci.yaml`. A finding of severity error fails the job, a required check on `develop`, so a pull request adding one cannot merge; warnings and info are only reported. It reports in annotations on the findings' lines, the job summary,
 the `code-scan-reports` artifact, and alerts under *Security → Code scanning*, where GitHub opens and closes them as
 findings come and go. On a pull request only what the pull request adds is reported. **The reference, with how to
 configure it and deal with a finding: `docs/code-scanning.md` in `sliceworkz/software-factory`.**
@@ -12,7 +12,7 @@ its releases. **Never edit the copy**: the action refuses to run a copy that dif
 
 *Release 2 · Tag* scans the release too, before anything is built or changed: the commit about to be released,
 whole. A scan that cannot run stops the release with nothing changed, so no release goes out unscanned; its findings
-are in that run's summary and `code-scan-reports` artifact, and block nothing yet. *Release 3 · Publish* scans the tag
+are in that run's summary and `code-scan-reports` artifact, and one of severity error stops the release the same way. *Release 3 · Publish* scans the tag
 again and attaches its `findings.json` to the GitHub release, beside the SBOM: the record of what the release was
 scanned with and found.
 

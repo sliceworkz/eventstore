@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-19T07:10:12+01:00",
+  "runAt": "2026-12-20T06:44:47+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.16",
   "commit": "ec7bb5e67e3470b9840c6b265e957f836f696217",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/50452716469",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/50587439068",
   "dryRun": false,
   "projectVersion": "0.16.1-SNAPSHOT",
   "policy": {
@@ -75,7 +75,7 @@
       "state": "green"
     },
     "readiness": {
-      "verdict": "ready",
+      "verdict": "not-ready",
       "lastTag": "v0.16.0",
       "commit": "ec7bb5e67e3470b9840c6b265e957f836f696217",
       "headMoved": false,
@@ -83,7 +83,9 @@
       "dependencyUpdates": 2,
       "otherChanges": 0,
       "fixes": [],
-      "reasons": [],
+      "reasons": [
+        "pipeline PR #344 is about to merge: release after it, so its updates are in"
+      ],
       "notes": [],
       "workflow": {
         "name": "Release 2 \u00b7 Tag",
@@ -97,7 +99,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-19T06:12:20+00:00"
+      "at": "2026-12-20T05:55:13+00:00"
     }
   },
   "releaseScan": {
@@ -496,14 +498,50 @@
       "group": null,
       "level": "patch",
       "target": "4.4.1",
-      "outcome": "held-back",
-      "eligibleFrom": "2026-12-19T07:21:04+00:00",
-      "reason": "cooldown"
+      "action": "merge",
+      "batch": "auto",
+      "published": "2026-12-18",
+      "outcome": "planned"
     }
   ],
-  "batches": [],
-  "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-19T06:12:19+00:00",
+  "batches": [
+    {
+      "key": "auto",
+      "branch": "deps/release/0.16/auto",
+      "action": "merge",
+      "level": "merge",
+      "transitive": false,
+      "commit": "6c37a73657e59e1299b35883ae54433765798f46",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 344,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "awaitility.version",
+          "where": "sliceworkz-eventstore-parent-pom/pom.xml",
+          "level": "patch",
+          "from": "4.4.0",
+          "to": "4.4.1",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": []
+    }
+  ],
+  "pullRequests": [
+    {
+      "number": 344,
+      "url": "https://github.com/sliceworkz/eventstore/pull/344",
+      "head": "deps/release/0.16/auto",
+      "title": "Dependency updates on release/0.16",
+      "ci": "green",
+      "autoMerge": true
+    }
+  ],
+  "pullRequestsReadAt": "2026-12-20T05:55:12+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -511,7 +549,7 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-18T06:20:06Z",
+    "dbBuilt": "2026-12-19T06:18:18Z",
     "sbomOrigin": "ci-artifact (run 50451655959)",
     "sboms": [
       "library",

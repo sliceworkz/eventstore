@@ -5,7 +5,7 @@ Written by the nightly dependency pipeline after every run (sliceworkz/software-
 | Branch | Last run | Head | Critical | High | Medium | Low | Blocking | Released version | Open PRs | Unreleased updates | SBOMs |
 |---|---|---|---:|---:|---:|---:|---:|---|---:|---|---|
 | [`develop`](#develop) | 2026-12-22T08:35:48+01:00 | `3258cdd488` | 0 | 0 | 0 | 0 | 0 | - | 0 | - | ci-artifact (run 50591917790) |
-| [`release/0.16`](#release016) | 2026-12-23T07:39:14+01:00 | `3bab0cfb8a` | 0 | 0 | 0 | 0 | 0 | v0.16.0: none critical/high | 0 | **3 since v0.16.0**, can be released | ci-artifact (run 50588345479) |
+| [`release/0.16`](#release016) | 2026-12-23T08:00:58+01:00 | `f469c1c453` | 0 | 0 | 0 | 0 | 0 | v0.16.0: none critical/high | 0 | **4 since v0.16.0**, can be released | ci-artifact (run 51269685910) |
 
 ## develop
 
@@ -13,9 +13,9 @@ No critical or high findings on the branch head.
 
 ## release/0.16
 
-**3 dependency update(s) merged since v0.16.0 (2026-12-13), not released yet**: a patch release (*Release 2 · Tag* on this line) ships them.
+**4 dependency update(s) merged since v0.16.0 (2026-12-13), not released yet**: a patch release (*Release 2 · Tag* on this line) ships them.
 
-**Can be released: 3 dependency updates since v0.16.0.**
+**Can be released: 4 dependency updates since v0.16.0.**
 
 Release it with [Release 2 · Tag](https://github.com/sliceworkz/eventstore/actions/workflows/create-release-tag-and-bump.yaml) (*Run workflow*, branch `release/0.16`), or:
 

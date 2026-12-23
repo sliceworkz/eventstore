@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-23T07:39:14+01:00",
+  "runAt": "2026-12-23T08:00:58+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.16",
-  "commit": "3bab0cfb8a11c80aef921d5a9bcb0ffed71a747e",
+  "commit": "f469c1c453d8cbb9cc1a91c92a7aa2df11b5e538",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/51267828114",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/51271411506",
   "dryRun": false,
   "projectVersion": "0.16.1-SNAPSHOT",
   "policy": {
@@ -61,6 +61,10 @@
     "tagDate": "2026-12-13T17:13:00Z",
     "dependencyUpdates": [
       {
+        "commit": "f469c1c453d8cbb9cc1a91c92a7aa2df11b5e538",
+        "subject": "Minor update: maven.maven-source-plugin.version 3.4.0 -> 3.5.0 (#346)"
+      },
+      {
         "commit": "3bab0cfb8a11c80aef921d5a9bcb0ffed71a747e",
         "subject": "Dependency updates (#344)"
       },
@@ -75,16 +79,16 @@
     ],
     "otherChanges": 0,
     "ci": {
-      "commit": "3bab0cfb8a11c80aef921d5a9bcb0ffed71a747e",
+      "commit": "f469c1c453d8cbb9cc1a91c92a7aa2df11b5e538",
       "state": "green"
     },
     "readiness": {
       "verdict": "ready",
       "lastTag": "v0.16.0",
-      "commit": "3bab0cfb8a11c80aef921d5a9bcb0ffed71a747e",
+      "commit": "f469c1c453d8cbb9cc1a91c92a7aa2df11b5e538",
       "headMoved": false,
       "ci": "green",
-      "dependencyUpdates": 3,
+      "dependencyUpdates": 4,
       "otherChanges": 0,
       "fixes": [],
       "reasons": [],
@@ -101,7 +105,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-23T06:50:14+00:00"
+      "at": "2026-12-23T07:03:06+00:00"
     }
   },
   "releaseScan": {
@@ -424,7 +428,7 @@
       "ecosystem": "maven",
       "name": "maven.maven-source-plugin.version",
       "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-      "current": "3.4.0",
+      "current": "3.5.0",
       "kind": "property",
       "artifacts": [
         "org.apache.maven.plugins:maven-source-plugin"
@@ -486,56 +490,10 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [
-    {
-      "ecosystem": "maven",
-      "name": "maven.maven-source-plugin.version",
-      "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-      "current": "3.4.0",
-      "kind": "property",
-      "artifacts": [
-        "org.apache.maven.plugins:maven-source-plugin"
-      ],
-      "own": false,
-      "group": null,
-      "level": "minor",
-      "target": "3.5.0",
-      "action": "merge-each",
-      "batch": "minor-maven.maven-source-plugin.version",
-      "published": "2026-12-19",
-      "outcome": "planned"
-    }
-  ],
-  "batches": [
-    {
-      "key": "minor-maven.maven-source-plugin.version",
-      "branch": "deps/release/0.16/minor-maven.maven-source-plugin.version",
-      "action": "merge-each",
-      "level": "minor",
-      "transitive": false,
-      "commit": "efffa67293b97ad06ce84a8d74e6c2e6dec517b4",
-      "error": null,
-      "outcome": "pr-opened",
-      "pr": 346,
-      "changes": [
-        {
-          "ecosystem": "maven",
-          "name": "maven.maven-source-plugin.version",
-          "where": "sliceworkz-eventstore-parent-pom/pom.xml",
-          "level": "minor",
-          "from": "3.4.0",
-          "to": "3.5.0",
-          "applied": true,
-          "error": null,
-          "follows": null
-        }
-      ],
-      "lockfileChanges": [],
-      "mergedAt": "2026-12-23T06:49:49Z"
-    }
-  ],
+  "updates": [],
+  "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-23T06:50:13+00:00",
+  "pullRequestsReadAt": "2026-12-23T07:03:05+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -544,7 +502,7 @@
   "vulnerabilities": {
     "grype": "v0.121.0",
     "dbBuilt": "2026-12-22T06:20:55Z",
-    "sbomOrigin": "ci-artifact (run 50588345479)",
+    "sbomOrigin": "ci-artifact (run 51269685910)",
     "sboms": [
       "library",
       "test-kit"

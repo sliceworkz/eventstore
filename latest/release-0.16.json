@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-22T08:06:46+01:00",
+  "runAt": "2026-12-23T07:39:14+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.16",
   "commit": "3bab0cfb8a11c80aef921d5a9bcb0ffed71a747e",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/50996705393",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/51267828114",
   "dryRun": false,
   "projectVersion": "0.16.1-SNAPSHOT",
   "policy": {
@@ -101,7 +101,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-22T07:08:45+00:00"
+      "at": "2026-12-23T06:50:14+00:00"
     }
   },
   "releaseScan": {
@@ -431,7 +431,7 @@
       ],
       "own": false,
       "group": null,
-      "newest": "3.4.0"
+      "newest": "3.5.0"
     },
     {
       "ecosystem": "maven",
@@ -486,10 +486,56 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [],
-  "batches": [],
+  "updates": [
+    {
+      "ecosystem": "maven",
+      "name": "maven.maven-source-plugin.version",
+      "where": "sliceworkz-eventstore-parent-pom/pom.xml",
+      "current": "3.4.0",
+      "kind": "property",
+      "artifacts": [
+        "org.apache.maven.plugins:maven-source-plugin"
+      ],
+      "own": false,
+      "group": null,
+      "level": "minor",
+      "target": "3.5.0",
+      "action": "merge-each",
+      "batch": "minor-maven.maven-source-plugin.version",
+      "published": "2026-12-19",
+      "outcome": "planned"
+    }
+  ],
+  "batches": [
+    {
+      "key": "minor-maven.maven-source-plugin.version",
+      "branch": "deps/release/0.16/minor-maven.maven-source-plugin.version",
+      "action": "merge-each",
+      "level": "minor",
+      "transitive": false,
+      "commit": "efffa67293b97ad06ce84a8d74e6c2e6dec517b4",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 346,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "maven.maven-source-plugin.version",
+          "where": "sliceworkz-eventstore-parent-pom/pom.xml",
+          "level": "minor",
+          "from": "3.4.0",
+          "to": "3.5.0",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": [],
+      "mergedAt": "2026-12-23T06:49:49Z"
+    }
+  ],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-22T07:08:44+00:00",
+  "pullRequestsReadAt": "2026-12-23T06:50:13+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -497,7 +543,7 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-21T06:26:26Z",
+    "dbBuilt": "2026-12-22T06:20:55Z",
     "sbomOrigin": "ci-artifact (run 50588345479)",
     "sboms": [
       "library",

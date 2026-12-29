@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-28T08:31:24+01:00",
+  "runAt": "2026-12-29T08:45:33+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.16",
   "commit": "3f363ec6b0e68a93fe2f520a39f929b854c26905",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/52248429194",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/52475395134",
   "dryRun": false,
   "projectVersion": "0.16.1-SNAPSHOT",
   "policy": {
@@ -109,7 +109,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-28T07:33:18+00:00"
+      "at": "2026-12-29T07:57:18+00:00"
     }
   },
   "releaseScan": {
@@ -508,14 +508,42 @@
       "group": null,
       "level": "patch",
       "target": "1.10.2",
-      "outcome": "held-back",
-      "eligibleFrom": "2026-12-28T10:40:13+00:00",
-      "reason": "cooldown"
+      "action": "merge",
+      "batch": "auto",
+      "published": "2026-12-27",
+      "outcome": "planned"
     }
   ],
-  "batches": [],
+  "batches": [
+    {
+      "key": "auto",
+      "branch": "deps/release/0.16/auto",
+      "action": "merge",
+      "level": "merge",
+      "transitive": false,
+      "commit": "8ae205a44314118203b42760008fa5575a296185",
+      "error": null,
+      "outcome": "pr-opened",
+      "pr": 350,
+      "changes": [
+        {
+          "ecosystem": "maven",
+          "name": "maven.flatten-plugin.version",
+          "where": "pom.xml",
+          "level": "patch",
+          "from": "1.10.1",
+          "to": "1.10.2",
+          "applied": true,
+          "error": null,
+          "follows": null
+        }
+      ],
+      "lockfileChanges": [],
+      "mergedAt": "2026-12-29T07:56:57Z"
+    }
+  ],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-28T07:33:17+00:00",
+  "pullRequestsReadAt": "2026-12-29T07:57:17+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -523,7 +551,7 @@
   "notes": [],
   "vulnerabilities": {
     "grype": "v0.121.0",
-    "dbBuilt": "2026-12-28T06:27:11Z",
+    "dbBuilt": "2026-12-29T06:20:37Z",
     "sbomOrigin": "ci-artifact (run 52071338740)",
     "sboms": [
       "library",

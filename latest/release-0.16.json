@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "runAt": "2026-12-29T08:45:33+01:00",
+  "runAt": "2026-12-29T09:07:52+01:00",
   "timezone": "Europe/Brussels",
   "repository": "sliceworkz/eventstore",
   "branch": "release/0.16",
-  "commit": "3f363ec6b0e68a93fe2f520a39f929b854c26905",
+  "commit": "f32c513c172df715f21603173c6ce11e43ff2c65",
   "tooling": "v1",
-  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/52475395134",
+  "workflowRun": "https://github.com/sliceworkz/software-factory/actions/runs/52478608863",
   "dryRun": false,
   "projectVersion": "0.16.1-SNAPSHOT",
   "policy": {
@@ -61,6 +61,10 @@
     "tagDate": "2026-12-13T17:13:00Z",
     "dependencyUpdates": [
       {
+        "commit": "f32c513c172df715f21603173c6ce11e43ff2c65",
+        "subject": "Dependency updates (#350)"
+      },
+      {
         "commit": "3f363ec6b0e68a93fe2f520a39f929b854c26905",
         "subject": "Minor update: maven.maven-enforcer-plugin.version 3.7.0 -> 3.8.0 (#348)"
       },
@@ -83,16 +87,16 @@
     ],
     "otherChanges": 0,
     "ci": {
-      "commit": "3f363ec6b0e68a93fe2f520a39f929b854c26905",
+      "commit": "f32c513c172df715f21603173c6ce11e43ff2c65",
       "state": "green"
     },
     "readiness": {
       "verdict": "ready",
       "lastTag": "v0.16.0",
-      "commit": "3f363ec6b0e68a93fe2f520a39f929b854c26905",
+      "commit": "f32c513c172df715f21603173c6ce11e43ff2c65",
       "headMoved": false,
       "ci": "green",
-      "dependencyUpdates": 5,
+      "dependencyUpdates": 6,
       "otherChanges": 0,
       "fixes": [],
       "reasons": [],
@@ -109,7 +113,7 @@
       "minimumIntervalDays": 0,
       "decision": "off",
       "reason": null,
-      "at": "2026-12-29T07:57:18+00:00"
+      "at": "2026-12-29T08:09:46+00:00"
     }
   },
   "releaseScan": {
@@ -181,7 +185,7 @@
       "ecosystem": "maven",
       "name": "maven.flatten-plugin.version",
       "where": "pom.xml",
-      "current": "1.10.1",
+      "current": "1.10.2",
       "kind": "property",
       "artifacts": [
         "org.codehaus.mojo:flatten-maven-plugin"
@@ -494,56 +498,10 @@
       "newest": "3.6.2"
     }
   ],
-  "updates": [
-    {
-      "ecosystem": "maven",
-      "name": "maven.flatten-plugin.version",
-      "where": "pom.xml",
-      "current": "1.10.1",
-      "kind": "property",
-      "artifacts": [
-        "org.codehaus.mojo:flatten-maven-plugin"
-      ],
-      "own": false,
-      "group": null,
-      "level": "patch",
-      "target": "1.10.2",
-      "action": "merge",
-      "batch": "auto",
-      "published": "2026-12-27",
-      "outcome": "planned"
-    }
-  ],
-  "batches": [
-    {
-      "key": "auto",
-      "branch": "deps/release/0.16/auto",
-      "action": "merge",
-      "level": "merge",
-      "transitive": false,
-      "commit": "8ae205a44314118203b42760008fa5575a296185",
-      "error": null,
-      "outcome": "pr-opened",
-      "pr": 350,
-      "changes": [
-        {
-          "ecosystem": "maven",
-          "name": "maven.flatten-plugin.version",
-          "where": "pom.xml",
-          "level": "patch",
-          "from": "1.10.1",
-          "to": "1.10.2",
-          "applied": true,
-          "error": null,
-          "follows": null
-        }
-      ],
-      "lockfileChanges": [],
-      "mergedAt": "2026-12-29T07:56:57Z"
-    }
-  ],
+  "updates": [],
+  "batches": [],
   "pullRequests": [],
-  "pullRequestsReadAt": "2026-12-29T07:57:17+00:00",
+  "pullRequestsReadAt": "2026-12-29T08:09:46+00:00",
   "images": [],
   "closedPullRequests": [],
   "deletedBranches": [],
@@ -552,7 +510,7 @@
   "vulnerabilities": {
     "grype": "v0.121.0",
     "dbBuilt": "2026-12-29T06:20:37Z",
-    "sbomOrigin": "ci-artifact (run 52071338740)",
+    "sbomOrigin": "ci-artifact (run 52477104286)",
     "sboms": [
       "library",
       "test-kit"

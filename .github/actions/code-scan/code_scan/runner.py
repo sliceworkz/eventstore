@@ -5,10 +5,15 @@ import os
 import shlex
 import subprocess
 
+# Seconds a rule may take on one file. Semgrep's own 5 is too short for a taint rule on a script of thousands of lines: the
+# rule is then skipped on that file, and the scan is incomplete.
+RULE_TIMEOUT = 30
+
 
 def semgrep_args(configs: list[str], ignore: tuple[str, ...], json_out: str, sarif_out: str,
                  baseline: str | None) -> list[str]:
-    args = ["scan", "--metrics=off", "--disable-version-check", "--disable-nosem", "--oss-only", "--quiet"]
+    args = ["scan", "--metrics=off", "--disable-version-check", "--disable-nosem", "--oss-only", "--quiet",
+            "--timeout", str(RULE_TIMEOUT)]
     for config in configs:
         args += ["--config", config]
     for pattern in ignore:

@@ -28,6 +28,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+# nosemgrep: use-defused-xml -- the poms of our own repositories; ElementTree resolves no external entities
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
@@ -44,6 +45,7 @@ DOC_CAP = 24_000             # characters of one documentation file's diff
 BODY_CAP = 4_000             # characters of one pull request description
 FACTS_CAP = 400_000          # characters of the whole bundle; the documentation is cut first
 TIMEOUT = 180                # seconds for one call to the router
+RETRY_PAUSE = 10             # seconds before the one retry after a timeout or a 5xx
 MAX_TOKENS = 8_000
 
 SECTIONS = ["⚠️ Before you upgrade", "🔒 Security", "✨ New", "🚀 Improved", "🐛 Fixed"]
@@ -352,6 +354,11 @@ def router() -> tuple[str, str, str]:
     return values[0].rstrip("/"), values[1], values[2]
 
 
+def pause() -> None:
+    # nosemgrep: arbitrary-sleep -- the pause before the one retry after the router timed out or answered a 5xx
+    time.sleep(RETRY_PAUSE)
+
+
 def call_model(system: str, user: str, max_tokens: int = MAX_TOKENS) -> str:
     url, key, model = router()
     body = json.dumps({"model": model, "max_tokens": max_tokens, "system": system,
@@ -370,12 +377,12 @@ def call_model(system: str, user: str, max_tokens: int = MAX_TOKENS) -> str:
         except urllib.error.HTTPError as e:
             detail = e.read(500).decode("utf-8", "replace")
             if e.code >= 500 and attempt == 1:
-                time.sleep(10)
+                pause()
                 continue
             raise Refused(f"the router answered {e.code}: {detail.replace(key, '***')}") from None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
             if attempt == 1:
-                time.sleep(10)
+                pause()
                 continue
             raise Refused(f"the router could not be reached or answered no JSON: {type(e).__name__}") from None
     raise Refused("the router did not answer")

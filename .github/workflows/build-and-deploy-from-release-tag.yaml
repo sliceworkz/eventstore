@@ -100,17 +100,22 @@ jobs:
 
           echo "PREVIOUS_TAG=$PREVIOUS_TAG" >> $GITHUB_OUTPUT
 
+      # The notes of this version, from RELEASE-NOTES.md as Release 2 · Tag committed it with the tag
+      # (.github/release-notes/, sliceworkz/software-factory's docs/release-notes.md). A tag whose file holds no notes
+      # of its version (one made by hand) gets GitHub's list, with a warning, rather than failing after the deploy.
       - name: Create GitHub Release
         run: |
-          BASELINE=()
-          if [ -n "$PREVIOUS_TAG" ]; then
-            BASELINE=( --notes-start-tag "$PREVIOUS_TAG" )
+          NOTES=( --generate-notes )
+          if python3 -I .github/release-notes/release_notes.py body --version "$VERSION" --out "$RUNNER_TEMP/release-notes.md"; then
+            NOTES=( --notes-file "$RUNNER_TEMP/release-notes.md" )
+          else
+            echo "::warning title=Release notes::RELEASE-NOTES.md holds no notes of $VERSION: GitHub's list is used"
+            if [ -n "$PREVIOUS_TAG" ]; then NOTES+=( --notes-start-tag "$PREVIOUS_TAG" ); fi
           fi
 
           gh release create "$GITHUB_REF_NAME" \
             --title "Release $VERSION" \
-            --generate-notes \
-            "${BASELINE[@]}"
+            "${NOTES[@]}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PREVIOUS_TAG: ${{ steps.previous_tag.outputs.PREVIOUS_TAG }}

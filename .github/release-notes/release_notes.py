@@ -78,6 +78,18 @@ def git(repo: str, *args: str) -> str:
     return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=True).stdout
 
 
+def release_ref(repo: str, name: str) -> str:
+    """The tag of a release named with or without its v (0.2.0, v0.2.0), or any other ref git knows."""
+    candidates = [f"v{name}", name] if re.fullmatch(r"\d+\.\d+\.\d+", name) else [name]
+    for ref in candidates:
+        try:
+            git(repo, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
+            return ref
+        except subprocess.CalledProcessError:
+            continue
+    raise Refused(f"no release {name} in {repo}: give a tag such as v0.2.0")
+
+
 def show(repo: str, ref: str, path: str) -> str | None:
     try:
         return git(repo, "show", f"{ref}:{path}")
@@ -541,7 +553,8 @@ def main(argv: list[str] | None = None) -> int:
             Path(args.out).write_text(release_body(Path(args.dir) / NOTES_FILE, args.version, slug_of(args)),
                                       encoding="utf-8")
         elif args.command in ("trial", "facts"):
-            facts = gather(args.dir, slug_of(args), args.start, args.end)
+            start, end = release_ref(args.dir, args.start), release_ref(args.dir, args.end)
+            facts = gather(args.dir, slug_of(args), start, end)
             print(facts_markdown(facts) if args.command == "facts" else notes_for(facts))
         return 0
     except Refused as e:

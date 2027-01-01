@@ -96,6 +96,10 @@ import org.sliceworkz.eventstore.shredding.ShreddingKeyStore.KeyResolution;
  * {@link #DEFAULT_CACHE_TTL} is the outer bound on how long an erasure performed elsewhere can go
  * unnoticed here, and it is a number worth stating in a data protection notice rather than discovering.
  * <p>
+ * A value kept beside its event is the exception, because the erasure deletes it: a reader that finds it
+ * gone asks the database through {@link #resolveKeyUncached} whatever is cached, so it reads as erased on
+ * every instance as soon as it is deleted.
+ * <p>
  * A key that was never seen is not cached as absent, so a shredded key still costs one query per read.
  * That is deliberate: caching absence would make an erasure that happened elsewhere invisible for the
  * cache's lifetime, in the direction that matters least — a few queries against reporting stale data as
@@ -328,6 +332,18 @@ public class PostgresShreddingKeyStore implements ShreddingKeyStore {
 		if ( cached.isPresent() ) {
 			return cached.get();
 		}
+		return resolveKeyUncached(key);
+	}
+
+	/**
+	 * Asks the database whatever the cache holds, and brings the cache in line with the answer: a key
+	 * another instance destroyed is dropped from it.
+	 */
+	@Override
+	public KeyResolution resolveKeyUncached ( KeyId key ) {
+		if ( key == null ) {
+			throw new IllegalArgumentException("key cannot be null");
+		}
 
 		String sql = "SELECT key_material FROM %s WHERE key_id = ?".formatted(tableName);
 
@@ -350,7 +366,9 @@ public class PostgresShreddingKeyStore implements ShreddingKeyStore {
 				byte[] material = resultSet.getBytes("key_material");
 				if ( material == null ) {
 					// Shredded. This is the mechanism working, and must never be confused with the
-					// database being unreachable -- which throws, from the catch below.
+					// database being unreachable -- which throws, from the catch below. Another
+					// instance may have erased it while this one still had the key cached.
+					cache.remove(key);
 					return KeyResolution.Erased.INSTANCE;
 				}
 				KeyResolution resolved = new KeyResolution.Resolved(new SecretKeySpec(material, KEY_ALGORITHM));

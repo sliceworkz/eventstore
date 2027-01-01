@@ -230,6 +230,10 @@ public class AesGcmShreddingCodec implements ShreddingCodec {
 	 * Judges a detached value whose ciphertext is gone by its key alone: erased when the key store says
 	 * the key is destroyed, withheld when it refuses it to this reader. A key it resolves means the
 	 * ciphertext should still be there, so its absence throws rather than reading as an erasure.
+	 * <p>
+	 * A resolved key is confirmed with {@link ShreddingKeyStore#resolveKeyUncached} first: a key store may
+	 * answer from a cache filled before another instance erased the subject, and the missing ciphertext
+	 * is the very sign that one did.
 	 */
 	@Override
 	public Unsealed openWithoutCiphertext ( String alg, KeyId key, DataSubject subject ) {
@@ -243,7 +247,11 @@ public class AesGcmShreddingCodec implements ShreddingCodec {
 			throw new ShreddingException(
 					"cannot judge a value written with algorithm '%s': this codec implements '%s' only".formatted(alg, ALGORITHM));
 		}
-		return switch ( keyStore.resolveKey(key) ) {
+		KeyResolution resolution = keyStore.resolveKey(key);
+		if ( resolution instanceof KeyResolution.Resolved ) {
+			resolution = keyStore.resolveKeyUncached(key);
+		}
+		return switch ( resolution ) {
 			case KeyResolution.Erased erased -> Unsealed.Erased.INSTANCE;
 			case KeyResolution.Withheld withheld -> new Unsealed.Withheld(withheld.reason());
 			case KeyResolution.Resolved resolved -> throw new ShreddingException(

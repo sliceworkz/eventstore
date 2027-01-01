@@ -38,8 +38,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.sliceworkz.eventstore.infra.postgres.PostgresEventStorage;
 import org.sliceworkz.eventstore.infra.postgres.util.PostgresContainer;
+import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
 import org.sliceworkz.eventstore.shredding.DataSubject;
+import org.sliceworkz.eventstore.shredding.ErasureReason;
 import org.sliceworkz.eventstore.shredding.KeyId;
+import org.sliceworkz.eventstore.shredding.ShreddingCodec.Unsealed;
+import org.sliceworkz.eventstore.shredding.ShreddingException;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore.ActiveKey;
 import org.sliceworkz.eventstore.shredding.ShreddingKeyStore.KeyResolution;
 import org.sliceworkz.eventstore.spi.EventStorage;
@@ -47,7 +51,8 @@ import org.sliceworkz.eventstore.spi.EventStorage;
 /**
  * The key store honours the bound on its cache: past it, the least recently used key costs a query
  * again, and a key inside the working set does not. Proven by counting the connections the store takes,
- * since a cache hit takes none.
+ * since a cache hit takes none. And a cached key does not hide an erasure by another instance from a
+ * reader that finds a detached value gone.
  */
 public class PostgresShreddingKeyStoreCacheTest {
 
@@ -160,6 +165,34 @@ public class PostgresShreddingKeyStoreCacheTest {
 				assertEquals(before, dataSource.connectionsTaken());
 				assertResolvesTo(keys, carol);
 				assertEquals(before + 1, dataSource.connectionsTaken(), "the least recently used key was evicted, not the oldest");
+			}
+		}
+
+		@Test
+		public void testAnErasureByAnotherInstanceIsSeenThroughACachedKeyWhenTheCiphertextIsGone ( ) {
+			DataSource pool = PostgresContainer.dataSource(image);
+			CountingDataSource counted = new CountingDataSource(pool);
+			DataSubject alice = DataSubject.of("customer", "alice");
+
+			try ( EventStorage schema = PostgresEventStorage.newBuilder()
+					.name("kscache-schema").prefix(PREFIX).dataSource(pool).recreateDatabase().build();
+				  PostgresShreddingKeyStore here = new PostgresShreddingKeyStore(counted, PREFIX, Duration.ofHours(1));
+				  PostgresShreddingKeyStore elsewhere = new PostgresShreddingKeyStore(pool, PREFIX, Duration.ofHours(1)) ) {
+
+				ActiveKey key = elsewhere.keyFor(alice);
+				assertResolvesTo(here, key);
+				AesGcmShreddingCodec codec = AesGcmShreddingCodec.over(here);
+
+				assertThrows(ShreddingException.class, () -> codec.openWithoutCiphertext("A256GCM", key.id(), alice),
+						"a ciphertext gone while its key lives is data loss, not an erasure");
+
+				elsewhere.shred(alice, ErasureReason.of("art.17"));
+				int before = counted.connectionsTaken();
+				assertResolvesTo(here, key);
+				assertEquals(before, counted.connectionsTaken(), "the key is still answered from the cache");
+
+				assertInstanceOf(Unsealed.Erased.class, codec.openWithoutCiphertext("A256GCM", key.id(), alice));
+				assertInstanceOf(KeyResolution.Erased.class, here.resolveKey(key.id()), "what was learned replaces the cached key");
 			}
 		}
 

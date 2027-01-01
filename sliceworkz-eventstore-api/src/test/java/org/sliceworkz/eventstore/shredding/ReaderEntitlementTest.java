@@ -274,6 +274,43 @@ public class ReaderEntitlementTest {
 	}
 
 	@Test
+	void aGoneValueIsJudgedByTheKeyAsItIsNowNotAsItWasCached ( ) {
+		MapKeyStore keyStore = new MapKeyStore();
+		AesGcmShreddingCodec codec = AesGcmShreddingCodec.over(new ShreddingKeyStore() {
+			private final Map<KeyId, KeyResolution> cache = new HashMap<>();
+
+			@Override
+			public ActiveKey keyFor ( DataSubject subject ) {
+				return keyStore.keyFor(subject);
+			}
+
+			@Override
+			public KeyResolution resolveKey ( KeyId key ) {
+				return cache.computeIfAbsent(key, keyStore::resolveKey);
+			}
+
+			@Override
+			public KeyResolution resolveKeyUncached ( KeyId key ) {
+				return keyStore.resolveKey(key);
+			}
+
+			@Override
+			public List<KeyId> shred ( DataSubject subject, ErasureReason reason ) {
+				return keyStore.shred(subject, reason);
+			}
+		});
+		Sealed name = codec.seal("\"Alice\"", IDENTITY);
+		assertInstanceOf(Unsealed.Plaintext.class, codec.open(name), "the key is cached from here on");
+
+		assertThrows(ShreddingException.class, () -> codec.openWithoutCiphertext(name.alg(), name.key(), IDENTITY),
+				"a key that really is live is still data loss");
+
+		// another instance erases: it knows nothing of the cache here
+		keyStore.shred(IDENTITY, ErasureReason.of("art.17"));
+		assertSame(Unsealed.Erased.INSTANCE, codec.openWithoutCiphertext(name.alg(), name.key(), IDENTITY));
+	}
+
+	@Test
 	void aReaderLimitedToSomeCategoriesOrToNoneSeesAGoneValueAsWithheld ( ) {
 		MapKeyStore keyStore = new MapKeyStore();
 		AesGcmShreddingCodec full = AesGcmShreddingCodec.over(keyStore);

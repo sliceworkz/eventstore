@@ -244,6 +244,11 @@ public class ReaderEntitlementTest {
 		}
 
 		@Override
+		public Unsealed openWithoutCiphertext ( String alg, KeyId key, DataSubject subject ) {
+			return delegate.openWithoutCiphertext(alg, key, subject);
+		}
+
+		@Override
 		public ErasureReport shred ( DataSubject subject, ErasureReason reason ) {
 			return delegate.shred(subject, reason);
 		}
@@ -320,27 +325,6 @@ public class ReaderEntitlementTest {
 		assertInstanceOf(Unsealed.Withheld.class, full.restrictedTo(Set.of("identity")).openWithoutCiphertext(street.alg(), street.key(), ADDRESS));
 		assertTrue(keyStore.resolved.isEmpty(), "the withheld category must not reach the key store");
 		assertInstanceOf(Unsealed.Withheld.class, ShreddingCodec.withholdingAll().openWithoutCiphertext(street.alg(), street.key(), ADDRESS));
-	}
-
-	@Test
-	void aCodecThatCannotJudgeAGoneValueSaysSoRatherThanReportingAnErasure ( ) {
-		ShreddingCodec ownCodec = new ShreddingCodec() {
-			@Override
-			public Sealed seal ( String plaintext, DataSubject subject ) {
-				throw new UnsupportedOperationException();
-			}
-
-			@Override
-			public Unsealed open ( Sealed sealed ) {
-				return Unsealed.Erased.INSTANCE;
-			}
-
-			@Override
-			public ErasureReport shred ( DataSubject subject, ErasureReason reason ) {
-				throw new UnsupportedOperationException();
-			}
-		};
-		assertThrows(ShreddingException.class, () -> ownCodec.openWithoutCiphertext("A256GCM", KeyId.of("k-1"), IDENTITY));
 	}
 
 	private static final class MapKeyStore implements ShreddingKeyStore {

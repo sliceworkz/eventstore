@@ -562,7 +562,7 @@ CREATE INDEX IF NOT EXISTS PREFIX_idx_shredding_keys_subject
 ---- DETACHED VALUES
 
 -- The ciphertext of a Shreddable value held beside its event rather than in it, written by a storage
--- set to ShreddableValuePlacement.DETACHED. The event's payload keeps the envelope's label (alg, dek, sub)
+-- set to ShreddableValuePlacement.DETACHED, the default. The event's payload keeps the envelope's label (alg, dek, sub)
 -- and a ref naming the row here; the row is inserted by the statement that inserts the event, so the
 -- two commit or roll back together, and a reader puts the ciphertext back in the envelope before
 -- anything above the storage sees the event.
@@ -571,7 +571,7 @@ CREATE INDEX IF NOT EXISTS PREFIX_idx_shredding_keys_subject
 -- key, so an erasure that stopped between the two is finished by the next one. The events table is never
 -- touched. A missing row is judged by its key: erased when the key is gone, an error when it is not.
 --
--- Created whatever the placement, so a storage can be switched to detached with nothing to migrate,
+-- Created whatever the placement, so a storage can be switched between the two with nothing to migrate,
 -- and so an erasure on a storage that once detached finds what it holds. No foreign key to
 -- PREFIX_events: the row is keyed by the reference in the payload, which needs none, and a constraint
 -- would make the event's own insert depend on its order within the statement.

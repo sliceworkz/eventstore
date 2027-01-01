@@ -123,8 +123,8 @@ public interface ShreddingCodec extends AutoCloseable {
 	 * exists" is the key store's answer now, never a cached one, since the erasure may be another
 	 * instance's ({@link ShreddingKeyStore#resolveKeyUncached}).
 	 * <p>
-	 * The default throws, so a codec written before detached values existed reports such a value as a
-	 * failure rather than as erased.
+	 * Every codec has to answer it, because storages detach by default: one that could not would read
+	 * and write without complaint until the first erasure, and then fail every read of that event.
 	 *
 	 * @param alg     the algorithm the value was sealed with
 	 * @param key     the key the value was sealed under
@@ -132,11 +132,7 @@ public interface ShreddingCodec extends AutoCloseable {
 	 * @return {@link Unsealed.Erased} or {@link Unsealed.Withheld}; never {@link Unsealed.Plaintext}
 	 * @throws ShreddingException if the key still exists, cannot be resolved, or was never held
 	 */
-	default Unsealed openWithoutCiphertext ( String alg, KeyId key, DataSubject subject ) {
-		throw new ShreddingException(
-				"%s cannot judge a detached value of subject %s under key %s whose ciphertext the storage no longer holds: it does not implement ShreddingCodec.openWithoutCiphertext"
-						.formatted(getClass().getName(), subject, key));
-	}
+	Unsealed openWithoutCiphertext ( String alg, KeyId key, DataSubject subject );
 
 	/**
 	 * This codec, unsealing and sealing only the given {@link DataSubject#category() categories}.

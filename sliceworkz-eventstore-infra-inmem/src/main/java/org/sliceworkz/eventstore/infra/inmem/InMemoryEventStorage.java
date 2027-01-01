@@ -153,7 +153,7 @@ public interface InMemoryEventStorage {
 		private String name = "inmem-%s".formatted(System.identityHashCode(this)); // default unique name in case different objects are used
 		private List<StoredEvent> initialEvents = List.of();
 		private Map<String, Bookmark> initialBookmarks = Map.of();
-		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
+		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.DETACHED;
 		private DetachedValueStore detachedValueStore;
 		private Consumer<List<StoredEvent>> storedEvents;
 
@@ -283,9 +283,9 @@ public interface InMemoryEventStorage {
 		}
 
 		/**
-		 * Where the ciphertext of a protected value appended or imported from now on is written: in the
-		 * event's payload ({@link ShreddableValuePlacement#EMBEDDED}, the default), or beside the event
-		 * ({@link ShreddableValuePlacement#DETACHED}), where an erasure deletes it.
+		 * Where the ciphertext of a protected value appended or imported from now on is written: beside
+		 * the event ({@link ShreddableValuePlacement#DETACHED}, the default), where an erasure deletes it, or
+		 * in the event's payload ({@link ShreddableValuePlacement#EMBEDDED}).
 		 * <p>
 		 * The storage reads both forms whatever it is set to, as the PostgreSQL storage does, so the
 		 * setting can change between two runs of a storage that keeps its events (the file-backed one)
@@ -297,7 +297,7 @@ public interface InMemoryEventStorage {
 		 */
 		public Builder shreddableValuePlacement ( ShreddableValuePlacement placement ) {
 			if ( placement == null ) {
-				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.EMBEDDED");
+				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.DETACHED");
 			}
 			this.shreddableValuePlacement = placement;
 			return this;

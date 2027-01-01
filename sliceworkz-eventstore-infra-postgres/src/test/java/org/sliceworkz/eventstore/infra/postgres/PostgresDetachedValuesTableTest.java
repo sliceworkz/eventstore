@@ -36,12 +36,14 @@ import org.sliceworkz.eventstore.spi.EventStorage;
 import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.spi.EventStorageException;
 
+import com.zaxxer.hikari.HikariDataSource;
+
 /**
  * The table a storage set to detach writes its values to, against the schema modes. {@code ENSURE}
- * creates it whatever the setting; a storage set to detach refuses to start without it under
- * {@code VALIDATE} and {@code NONE}, naming the table, rather than failing at the first append holding
- * personal data; and a storage set to embed starts without it and erases without it, deleting nothing,
- * so an upgrade of a deployment that never runs {@code ENSURE} changes nothing until it switches.
+ * creates it whatever the setting; a storage detaching, which it does unless told otherwise, refuses to
+ * start without it under {@code VALIDATE} and {@code NONE}, naming the table and the way out, rather than
+ * failing at the first append holding personal data; and a storage told to embed starts without it and
+ * erases without it, deleting nothing.
  * The behaviour of the values themselves is the TCK's ({@code DetachedPersonalDataTest}).
  */
 public class PostgresDetachedValuesTableTest {
@@ -55,11 +57,38 @@ public class PostgresDetachedValuesTableTest {
 		}
 
 		@Test
-		public void testEnsureCreatesTheTableWhateverTheSetting ( ) throws Exception {
+		public void testEnsureCreatesTheTable ( ) throws Exception {
 			DataSource dataSource = PostgresContainer.dataSource(image);
 			try ( EventStorage storage = builder("dv_ensure_", dataSource).ensureDatabase().build() ) {
-				assertEquals(ShreddableValuePlacement.EMBEDDED, storage.shreddableValuePlacement());
+				assertEquals(ShreddableValuePlacement.DETACHED, storage.shreddableValuePlacement(), "the default");
 				assertTrue(tableExists(dataSource, "dv_ensure_detached_values"));
+			} finally {
+				PostgresContainer.closeDataSource(image);
+			}
+		}
+
+		@Test
+		public void testARoleWithoutAPrivilegeOnTheTableIsRefusedUntilItIsGrantedOneOrEmbeds ( ) throws Exception {
+			DataSource dataSource = PostgresContainer.dataSource(image);
+			String role = "dv_reader";
+			try {
+				builder("dv_role_", dataSource).ensureDatabase().build().close();
+				execute(dataSource, "DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '" + role + "') THEN DROP OWNED BY " + role + "; END IF; END $$");
+				PostgresContainer.createRole(image, role, "pwd");
+				execute(dataSource, "GRANT SELECT ON dv_role_events TO " + role);
+				execute(dataSource, "GRANT SELECT, INSERT, UPDATE, DELETE ON dv_role_bookmarks TO " + role);
+
+				try ( HikariDataSource reader = PostgresContainer.dataSource(image, "integration-tests-db", role, "pwd") ) {
+					EventStorageException refused = assertThrows(EventStorageException.class, ( ) ->
+							builder("dv_role_", reader).databaseInitMode(DatabaseInitMode.NONE).build());
+					assertTrue(refused.getMessage().contains("privilege"), refused.getMessage());
+
+					builder("dv_role_", reader).databaseInitMode(DatabaseInitMode.NONE)
+							.shreddableValuePlacement(ShreddableValuePlacement.EMBEDDED).build().close();
+
+					execute(dataSource, "GRANT SELECT ON dv_role_detached_values TO " + role);
+					builder("dv_role_", reader).databaseInitMode(DatabaseInitMode.NONE).build().close();
+				}
 			} finally {
 				PostgresContainer.closeDataSource(image);
 			}
@@ -74,14 +103,15 @@ public class PostgresDetachedValuesTableTest {
 
 				for ( DatabaseInitMode mode : new DatabaseInitMode[] { DatabaseInitMode.VALIDATE, DatabaseInitMode.NONE } ) {
 					EventStorageException refused = assertThrows(EventStorageException.class, ( ) ->
-							builder("dv_missing_", dataSource).databaseInitMode(mode)
-									.shreddableValuePlacement(ShreddableValuePlacement.DETACHED).build());
+							builder("dv_missing_", dataSource).databaseInitMode(mode).build(), "nobody has to have asked for it");
 					assertTrue(refused.getMessage().contains("dv_missing_detached_values"), mode + ": " + refused.getMessage());
+					assertTrue(refused.getMessage().contains("ShreddableValuePlacement.EMBEDDED"), mode + ": " + refused.getMessage());
 				}
 
-				// set to embed, it starts as it always did, and an erasure finds nothing to delete
+				// told to embed, it starts without, and an erasure finds nothing to delete
 				for ( DatabaseInitMode mode : new DatabaseInitMode[] { DatabaseInitMode.VALIDATE, DatabaseInitMode.NONE } ) {
-					try ( EventStorage embedding = builder("dv_missing_", dataSource).databaseInitMode(mode).build() ) {
+					try ( EventStorage embedding = builder("dv_missing_", dataSource).databaseInitMode(mode)
+							.shreddableValuePlacement(ShreddableValuePlacement.EMBEDDED).build() ) {
 						assertEquals(0, embedding.eraseDetachedValues("customer", "alice-42", null), mode.name());
 					}
 				}
@@ -100,7 +130,8 @@ public class PostgresDetachedValuesTableTest {
 				// the keys are already gone by the time this is asked; refusing says the erasure must be repeated
 				assertThrows(EventStorageException.class, ( ) -> detaching.eraseDetachedValues("customer", "alice-42", null));
 
-				EventStorage embedding = builder("dv_closed_", dataSource).ensureDatabase().build();
+				EventStorage embedding = builder("dv_closed_", dataSource).ensureDatabase()
+						.shreddableValuePlacement(ShreddableValuePlacement.EMBEDDED).build();
 				embedding.close();
 				assertEquals(0, embedding.eraseDetachedValues("customer", "alice-42", null));
 			} finally {
@@ -113,8 +144,12 @@ public class PostgresDetachedValuesTableTest {
 		}
 
 		private static void dropTable ( DataSource dataSource, String table ) throws SQLException {
+			execute(dataSource, "DROP TABLE " + table);
+		}
+
+		private static void execute ( DataSource dataSource, String sql ) throws SQLException {
 			try ( Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement() ) {
-				statement.execute("DROP TABLE " + table);
+				statement.execute(sql);
 			}
 		}
 

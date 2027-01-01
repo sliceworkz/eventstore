@@ -284,11 +284,16 @@ the keys; the stored events never change, and reads afterwards see the value as 
 reports what was erased without ever exposing key material. Read models keep their own copies, so rebuild
 them or keep personal data out of them.
 
-Where the ciphertext is kept is a setting of the storage. By default it sits inside the event's payload;
-with `.shreddableValuePlacement(ShreddableValuePlacement.DETACHED)` on a storage builder it is kept beside the
-event, still encrypted, and an erasure deletes it after destroying the key — for a deployment that wants
-the data gone, not only unreadable. The setting decides how new values are written: a storage reads either
-form whatever it is set to, so a store can be switched at any time, and an import converts between the two.
+The ciphertext is kept beside the event, not in it, and an erasure deletes it after destroying the key:
+the data is gone from the store, not only unreadable. The two work together: the live store no longer holds
+the value, and what was copied elsewhere before, to the write-ahead log, a replica or a backup, was only ever
+ciphertext, whose key no longer exists. That reaches a backup only if the backup does not hold the key too, so
+keep the key store in a database of its own, or a KMS, with its own short backup retention. With
+`.shreddableValuePlacement(ShreddableValuePlacement.EMBEDDED)` on a storage builder it sits inside the event's
+payload instead, which reads faster and leaves the unreadable ciphertext there for good. The setting decides
+how new values are written: a storage reads either form whatever it is set to, so a store can be switched at
+any time, and an import converts between the two. An event written with its value embedded stays that way:
+erasing that person makes the value unreadable, but does not remove it.
 
 ## Moving and archiving events
 

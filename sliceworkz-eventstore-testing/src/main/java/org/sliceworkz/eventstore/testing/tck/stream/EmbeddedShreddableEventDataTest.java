@@ -21,17 +21,17 @@ import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
 import org.sliceworkz.eventstore.testing.StorageOptions;
 
 /**
- * Every scenario of {@link ShreddableEventDataTest}, against storages that hold the ciphertext beside
- * their events ({@link ShreddableValuePlacement#DETACHED}). Nothing above the storage may see the
+ * Every scenario of {@link ShreddableEventDataTest}, which runs against storages as they are by default,
+ * against storages that keep the ciphertext in the payload ({@link ShreddableValuePlacement#EMBEDDED}). Nothing above the storage may see the
  * difference, so every one of them must hold unchanged: the round trip, the two-subject erasure, the
- * collections, the audit, the access limits. What is particular to the placement is in
+ * collections, the audit, the access limits. What is particular to detached values is in
  * {@link DetachedPersonalDataTest}.
  */
-public class DetachedShreddableEventDataTest extends ShreddableEventDataTest {
+public class EmbeddedShreddableEventDataTest extends ShreddableEventDataTest {
 
 	@Override
 	protected StorageOptions storageOptions ( ) {
-		return StorageOptions.defaults().withShreddableValuePlacement(ShreddableValuePlacement.DETACHED);
+		return StorageOptions.defaults().withShreddableValuePlacement(ShreddableValuePlacement.EMBEDDED);
 	}
 
 }

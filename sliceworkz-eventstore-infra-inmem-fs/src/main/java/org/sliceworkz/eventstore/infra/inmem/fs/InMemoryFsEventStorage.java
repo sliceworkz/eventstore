@@ -95,7 +95,7 @@ public interface InMemoryFsEventStorage {
 		private EventStoreObserver observer = EventStoreObserver.NOOP;
 		private ShreddingCodec shreddingCodec;
 		private String name = "inmem-fs-%s".formatted(System.identityHashCode(this));
-		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
+		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.DETACHED;
 
 		private Builder ( ) {
 
@@ -214,10 +214,10 @@ public interface InMemoryFsEventStorage {
 		}
 
 		/**
-		 * Where the ciphertext of a protected value appended or imported from now on is written: in the
-		 * event's payload ({@link ShreddableValuePlacement#EMBEDDED}, the default), or beside the event, one
-		 * file per value under {@code detached-values} in the storage's directory
-		 * ({@link ShreddableValuePlacement#DETACHED}), where an erasure deletes it.
+		 * Where the ciphertext of a protected value appended or imported from now on is written: beside
+		 * the event, one file per value under {@code detached-values} in the storage's directory
+		 * ({@link ShreddableValuePlacement#DETACHED}, the default), where an erasure deletes it, or in the
+		 * event's payload ({@link ShreddableValuePlacement#EMBEDDED}).
 		 * <p>
 		 * The storage reads both forms whatever it is set to, so a directory written under one setting is
 		 * opened under the other with nothing to migrate.
@@ -228,7 +228,7 @@ public interface InMemoryFsEventStorage {
 		 */
 		public Builder shreddableValuePlacement ( ShreddableValuePlacement placement ) {
 			if ( placement == null ) {
-				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.EMBEDDED");
+				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.DETACHED");
 			}
 			this.shreddableValuePlacement = placement;
 			return this;

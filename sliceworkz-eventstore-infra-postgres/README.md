@@ -126,12 +126,17 @@ read, since it means the events were sealed against another store. Granting `DEL
 an erasure be made untraceable, and turn the deleted subject's events unreadable.
 
 The detached values table needs `DELETE`, and only for erasure: it holds the ciphertext of personal
-data kept beside its event (`ShreddableValuePlacement.DETACHED`), and an erasure destroys the key first
-and then deletes the subject's values. It needs no `UPDATE`: a value is written once, with its event,
-and never changed. A role that must not read personal data at all needs no privilege on it — except to
-report on it: `detachedValueAudit()` counts rows by subject, category and key, and a reporting role
-granted `SELECT` on those columns only (`GRANT SELECT (subject_type, subject_id, subject_category, key_id)
-ON <prefix>detached_values TO <reporting_role>;`) answers it without being able to read a ciphertext.
+data kept beside its event (`ShreddableValuePlacement.DETACHED`, the default), and an erasure destroys
+the key first and then deletes the subject's values. It needs no `UPDATE`: a value is written once, with
+its event, and never changed.
+
+Every role that reads events needs `SELECT` on it, also one that may not read personal data: an event
+refers to its values there, a read of such an event looks them up, and what it finds is ciphertext the
+role cannot decrypt without the key. A storage that detaches refuses to start for a role with no
+privilege on the table, as if the table were missing. A role that only reports on it, and reads no
+events, needs less: `detachedValueAudit()` counts rows by subject, category and key, and `GRANT SELECT
+(subject_type, subject_id, subject_category, key_id) ON <prefix>detached_values TO <reporting_role>;`
+answers it without showing a ciphertext.
 
 A role that must read the events but never the personal data in them is granted every column of the
 key table *except* `key_material`:
@@ -296,10 +301,12 @@ the creates apply and the drops find nothing.
 
 ### Migrating a database to keep personal data detached
 
-`ENSURE` creates `<prefix>detached_values` on every start, whatever the setting, so switching an
-existing store to `.shreddableValuePlacement(ShreddableValuePlacement.DETACHED)` needs nothing else. A
-`VALIDATE` or `NONE` deployment needs the table before it switches — a detaching storage refuses to
-start without it, naming the table:
+A storage keeps personal data detached unless it is told to embed it, and `ENSURE` creates
+`<prefix>detached_values` on every start, so a deployment running `ENSURE` needs nothing else. A
+`VALIDATE` or `NONE` deployment needs the table first, whether or not its events hold personal data: the
+storage refuses to start without it, naming the table. Create it, and grant the role what the privilege
+table above lists, or build the storage with
+`.shreddableValuePlacement(ShreddableValuePlacement.EMBEDDED)` to do without:
 
 ```sql
 CREATE TABLE IF NOT EXISTS <prefix>detached_values (
@@ -318,7 +325,8 @@ CREATE INDEX IF NOT EXISTS <prefix>idx_detached_values_subject
 ```
 
 No data migration: the events already written keep their values embedded and stay readable as they
-are; only new values are written beside their events. Switching back is as free — the storage reads
+are; only new values are written beside their events. An erasure makes an embedded value unreadable and
+deletes a detached one. Embedding again is as free — the storage reads
 the detached values it finds, and an erasure still deletes them. There is no foreign key to the events
 table, for the same reason as the key table's: the payload names its value by `ref`, and an erasure
 deletes values without touching an event.

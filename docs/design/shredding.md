@@ -329,16 +329,58 @@ told; `ShreddingAudit` stays the account of erasures.
   is unchanged and by design, and it is why the rule that subject ids and tags must not themselves be
   personal data is load-bearing for the PII-less reader.
 
-**Where a sealed value's ciphertext is kept is a storage setting: embedded in the payload, or detached
-beside the event.** `ShreddableValuePlacement` on every storage builder: `EMBEDDED`, the default, keeps the
-envelope `{alg, dek, sub, iv, ct}` inside the payload; `DETACHED` writes the payload with a reference in
-its place, `{alg, dek, sub, ref}`, and the ciphertext with its IV, key id and subject in a store beside
+**Where a sealed value's ciphertext is kept is a storage setting: detached beside the event, or embedded in
+the payload.** `ShreddableValuePlacement` on every storage builder: `EMBEDDED` keeps the
+envelope `{alg, dek, sub, iv, ct}` inside the payload; `DETACHED`, the default, writes the payload with a
+reference in its place, `{alg, dek, sub, ref}`, and the ciphertext with its IV, key id and subject in a store beside
 the events (`<prefix>detached_values` on PostgreSQL, a map in memory, one file per value under
-`detached-values/` for the file-backed store). Detached is for a deployment that will not settle for
-"the data is unreadable" and wants it gone: an erasure destroys the keys **and deletes the values**. It
+`detached-values/` for the file-backed store). Detached means the data is gone and not only
+unreadable: an erasure destroys the keys **and deletes the values**. It
 is still encrypted, under the same key, so everything said above about keys, `Withheld`, audit and
 caching holds unchanged, and the copies of a value already in WAL, on a replica or in a backup are
 covered by the destroyed key exactly as before.
+
+**An erasure is both: crypto-shredding for every copy, physical deletion for the live store.** Neither does
+the whole job alone, and detached values combine them:
+
+| where the value is | what makes it gone |
+|---|---|
+| the live store | its row in `detached_values` is deleted |
+| WAL, replicas' logs, backups, exports, imported copies | only ciphertext was ever written there, and its key is destroyed |
+
+- *Deletion alone* — a plaintext side table — leaves the value readable in every copy made before the erasure.
+- *Crypto-shredding alone* — `EMBEDDED` — leaves the ciphertext in the live store for good, where its secrecy
+  rests on the key never turning up again and the cipher never being broken.
+- *Together* the event is never rewritten, a copy the store cannot reach holds nothing readable, and the live
+  store holds nothing at all. What stays in the event is the label: algorithm, key id and pseudonymous subject.
+
+Two limits, which are the deployment's to settle:
+- **Destroying the key reaches a copy only when that copy holds no key.** With the key table in the same
+  database as the events, a backup, and the WAL archived with it, carries key and ciphertext both, and can
+  be read until it expires, under either placement. Give the key store a `DataSource` of its own, on a
+  database with its own short-lived backups (`PostgresShreddingKeyStore.on(keysDataSource, prefix)`, its
+  table created there by hand, since the storage's schema modes only reach the events' database), or a KMS. In one database the guarantee over backups is their retention period.
+- **PostgreSQL removes a deleted row's bytes when VACUUM runs**, not when the row is deleted. The same holds
+  for a destroyed key's old row. Autovacuum does it in its own time; a deployment that has to state a moment
+  runs `VACUUM` on both tables after an erasure.
+
+**Detached is the default because the setting is one most deployments never look at.** Whoever calls `erase`
+and reads no further expects the data to be gone, and under `EMBEDDED` the ciphertext stays in a log that is
+never rewritten, readable again to anyone holding an older copy of the key. Embedding as the default loses on
+that: it is faster to read and needs no extra table, and both are things a deployment can notice and choose,
+where data left behind by an erasure is noticed by nobody. What the default costs, and where it is held:
+- A read of events holding personal data costs more (measured below); a store without `Shreddable` values
+  pays nothing, since only an event with a `dek:` tag is looked into.
+- **A PostgreSQL deployment without the table does not start, whether or not anyone chose to detach**, under
+  `VALIDATE` and `NONE`. Falling back to embedding loses because the weaker guarantee would then be decided by
+  a missing migration, with nothing to say so; starting and failing at the first append holding personal data
+  loses because that may be weeks later. `information_schema` hides a table the role has no privilege on, so
+  a role never granted it is refused the same way, and the message names both causes and the way out: naming
+  `EMBEDDED`.
+- It covers values written from then on. An event written embedded stays embedded, so an erasure in a mixed
+  store deletes some values and makes the others unreadable.
+- The SPI method `EventStorage.shreddableValuePlacement()` still defaults to `EMBEDDED`, which is the truth for
+  a backend that does not implement detaching.
 
 The setting is named for what it moves, a `Shreddable` value, rather than for personal data in general.
 Personal data kept in a plain field, in a tag or in a subject id is not sealed, so no placement moves it;
@@ -385,7 +427,8 @@ read as "the personal data is beside the event" when only the sealed values are.
   ordinary state after an erasure), `Withheld` when the reader may not resolve that key, and a
   `ShreddingException` when the key is live — a value gone while its key still exists is data loss or
   an incomplete import, and reporting it as erased would be the silent lie the rest of this design
-  refuses. A codec that cannot judge that throws by default.
+  refuses. The method is abstract: with detaching the default, a codec that left it to a throwing default
+  would work until the first erasure and then fail every read of that event.
 - **An import moves values as it moves envelopes, converting between the forms on the way.** The source
   hands up embedded payloads; the target detaches or not by its own setting. A value whose key was
   already erased stays a reference (there is nothing to move) and reads as shredded on the target only
@@ -415,7 +458,7 @@ read as "the personal data is beside the event" when only the sealed values are.
   one `ref = ANY(?)` query per page, only for a page holding references. The alternative — the SPI
   carrying parsed payloads so the rewrite is not followed by a second parse — would change the SPI's
   payload from text to a tree for every backend and every caller of the raw path, for a cost paid only
-  by events holding personal data on a storage that chose to detach it.
+  by events holding personal data on a storage that detaches it.
 - **Rejected alternatives.** A plaintext side table that is deleted instead of encrypted: erasure would
   then not reach WAL, replicas or backups, which crypto-shredding does by construction. A column on the
   event row, nulled by an `UPDATE`: the log stops being append-only, and the dead tuples remain until

@@ -38,6 +38,10 @@ Rules:
 - Cite only pull requests that appear in the facts. Name classes, settings, paths and tools in `code`.
 - Plain words: no marketing, no "we", no exclamation marks.
 - Never invent. Every bullet traces to a pull request or a fact. When unsure whether something shipped, leave it out.
+- Describe what the release ships. Where RELEASING.md or the README says what a release contains, a part that is
+  built but not released (another deployment, an image not published yet) is not presented as part of it.
+- The project's own build, CI, scans, release workflows, release notes and dependency policy are for its developers,
+  not its users: they go under "Under the hood" only, never in another section.
 - A first release (the facts say so) has nothing to upgrade from: introduce it instead. "In short" says it is the
   first release and what the project is for. "✨ New" names what it offers, from the README and CLAUDE.md, at most
   eight bullets, each citing a pull request only where one led to it. Leave out "Before you upgrade", "Improved" and

@@ -232,6 +232,16 @@ cache and makes an erasure effective everywhere at once, at a query per protecte
 never seen is deliberately not cached as absent, so a shredded key still costs one query per read rather
 than reporting stale data as readable.
 
+**A detached value that is gone is judged by the key as the database holds it, not by a cached one.**
+A reader on another instance finds the ciphertext deleted while it still has the key cached; taken at its
+word, the cache says "live key, missing value", which is data loss, and every page holding the event
+fails until the entry lapses. So `AesGcmShreddingCodec.openWithoutCiphertext` confirms a resolved key
+through `ShreddingKeyStore.resolveKeyUncached` before it throws, and the key store drops the erased key
+from its cache. It costs one query, and only where a value is missing under a key that still resolves. The
+ttl therefore bounds an erasure's reach for embedded values only. Alternatives: reading the missing value
+itself as erased loses because it would report real data loss as an erasure; going uncached always loses
+because a reader the key store refuses would pay a query per missing value instead of a cached `Withheld`.
+
 **The cache is bounded in size too, at `DEFAULT_MAX_CACHED_KEYS` (10.000) entries, least recently used
 evicted first.** The ttl bounds how stale an entry can be, not how many there are: a lapsed entry is
 dropped when it is next asked for, and one never asked for again is dropped by nothing else, so a
@@ -241,7 +251,8 @@ the bound nothing changes; above it a key outside the working set costs one quer
 again, and the four-argument constructor sets the bound for a working set that is genuinely larger.
 `KeyCacheTest` pins the bound, the ttl and the eviction order without a database;
 `PostgresShreddingKeyStoreCacheTest` pins that the store honours them, by counting the connections it
-takes.
+takes, and that an erasure by another instance is seen through a cached key;
+`DetachedPersonalDataTest.anErasureByAnotherInstanceIsSeenByAReaderThatCachedTheKey` the whole read.
 
 **A key is committed before the event sealed under it, never with it.** `keyFor` runs while the
 payload is sealed, before the storage is handed anything to append, and the Postgres key store takes a

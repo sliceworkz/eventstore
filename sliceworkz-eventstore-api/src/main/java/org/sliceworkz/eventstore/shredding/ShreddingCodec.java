@@ -119,7 +119,9 @@ public interface ShreddingCodec extends AutoCloseable {
 	 * says what that label means for this reader, using the key alone: erased when the key is destroyed,
 	 * withheld when this reader may not have it. A key that still exists, with no ciphertext beside the
 	 * event, is not an erasure: the storage is not the one the value was written to, or a copy left the
-	 * values behind, and that throws, as a key the key store never held does in {@link #open}.
+	 * values behind, and that throws, as a key the key store never held does in {@link #open}. "Still
+	 * exists" is the key store's answer now, never a cached one, since the erasure may be another
+	 * instance's ({@link ShreddingKeyStore#resolveKeyUncached}).
 	 * <p>
 	 * The default throws, so a codec written before detached values existed reports such a value as a
 	 * failure rather than as erased.

@@ -28,6 +28,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -47,6 +48,7 @@ import org.sliceworkz.eventstore.shredding.AesGcmShreddingCodec;
 import org.sliceworkz.eventstore.shredding.DataSubject;
 import org.sliceworkz.eventstore.shredding.DetachedValueAudit;
 import org.sliceworkz.eventstore.shredding.KeyAuditQuery;
+import org.sliceworkz.eventstore.shredding.KeyId;
 import org.sliceworkz.eventstore.shredding.ShreddingAudit;
 import org.sliceworkz.eventstore.shredding.ErasureReason;
 import org.sliceworkz.eventstore.shredding.ErasureReport;
@@ -305,6 +307,22 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 	}
 
 	@ForEachBackend
+	void anErasureByAnotherInstanceIsSeenByAReaderThatCachedTheKey ( ) {
+		stream(storage()).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
+
+		EventStream<PaymentEvent> reader = EventStore.on(storage()).shredding(AesGcmShreddingCodec.over(new CachingKeyStore(keys()))).build()
+				.getEventStream(STREAM, PaymentEvent.class);
+		assertEquals(transfer("t-1"), reader.query(EventFilter.matchAll()).getFirst().data());
+
+		// through a store that knows nothing of what the reader cached
+		store(storage()).erase(ALICE.type(), ALICE.id(), ErasureReason.of("art.17"));
+
+		TransferMade read = (TransferMade) reader.query(EventFilter.matchAll()).getFirst().data();
+		assertTrue(read.from().isShredded(), "the cached key must not turn an erasure into a failed read");
+		assertTrue(read.to().isPresent());
+	}
+
+	@ForEachBackend
 	void aReaderWithoutKeysSeesAGoneValueAsWithheld ( ) {
 		stream(storage()).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
 		store(storage()).erase(ALICE.type(), ALICE.id(), ErasureReason.of("art.17"));
@@ -537,6 +555,38 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 		keys(); // bound before the storage it is found by is closed
 		reopened = backend().reopenEventStorage(storage, storageOptions().withShreddableValuePlacement(placement));
 		return reopened;
+	}
+
+	/** The key store of another instance: what it resolved once it answers from memory for good. */
+	private static final class CachingKeyStore implements ShreddingKeyStore {
+
+		private final ShreddingKeyStore delegate;
+		private final Map<KeyId, KeyResolution> cache = new HashMap<>();
+
+		CachingKeyStore ( ShreddingKeyStore delegate ) {
+			this.delegate = delegate;
+		}
+
+		@Override
+		public ActiveKey keyFor ( DataSubject subject ) {
+			return delegate.keyFor(subject);
+		}
+
+		@Override
+		public KeyResolution resolveKey ( KeyId key ) {
+			return cache.computeIfAbsent(key, delegate::resolveKey);
+		}
+
+		@Override
+		public KeyResolution resolveKeyUncached ( KeyId key ) {
+			return delegate.resolveKeyUncached(key);
+		}
+
+		@Override
+		public List<KeyId> shred ( DataSubject subject, ErasureReason reason ) {
+			return delegate.shred(subject, reason);
+		}
+
 	}
 
 	private static int count ( Pattern pattern, String text ) {

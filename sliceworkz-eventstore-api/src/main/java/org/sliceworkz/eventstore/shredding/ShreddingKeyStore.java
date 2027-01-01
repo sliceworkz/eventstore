@@ -159,6 +159,27 @@ public interface ShreddingKeyStore extends AutoCloseable {
 	KeyResolution resolveKey ( KeyId key );
 
 	/**
+	 * What {@link #resolveKey} answers, asked of the store itself rather than of a cache in front of it.
+	 * <p>
+	 * A cached key says the key existed when it was cached, which is enough to decrypt with and not
+	 * enough to conclude that a value was never erased: another instance may have destroyed the key
+	 * since. {@link ShreddingCodec#openWithoutCiphertext} asks this before it reports a missing
+	 * ciphertext as data loss. What it learns replaces what the cache held, so the erasure is seen by
+	 * every later {@link #resolveKey} too.
+	 * <p>
+	 * The default asks {@link #resolveKey}, which is right for a store that does not cache. <b>A store
+	 * that caches must implement it</b>: otherwise, for as long as it caches a key, a detached value
+	 * erased by another instance fails to read here instead of reading as erased.
+	 *
+	 * @param key the key id taken from a sealed envelope
+	 * @return the key, or why it is not available, as the store holds it now
+	 * @throws ShreddingException as {@link #resolveKey} does
+	 */
+	default KeyResolution resolveKeyUncached ( KeyId key ) {
+		return resolveKey(key);
+	}
+
+	/**
 	 * Destroys every key held for a subject under the subject's {@link DataSubject#category() category},
 	 * recording why.
 	 * <p>

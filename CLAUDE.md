@@ -1331,6 +1331,7 @@ audit.** It holds the reasons and the rejected alternatives. The rules:
   always limited (default 500). `categories()` and `forKeys(...)` are part of it.
 - **Postgres key cache:** ttl `DEFAULT_CACHE_TTL` (1 hour; the cross-instance bound on "erased"),
   size bound `DEFAULT_MAX_CACHED_KEYS` (10.000, LRU). A never-seen key is not cached as absent.
+  The ttl bound holds for embedded values: a detached value found gone is confirmed past the cache.
 - **Raw mode does not decrypt**, so raw streams, exports and imports see the envelope. An import moves
   ciphertext only: move the keys too.
 - A component that was a plain field when its events were written cannot be read as a `Shreddable`;
@@ -1353,7 +1354,9 @@ audit.** It holds the reasons and the rejected alternatives. The rules:
   category null = all), not in one transaction; `ErasureReport.detachedValuesErased()` counts them. A
   repeated erasure finishes one that stopped in between. An in-flight append racing an erasure is accepted.
 - **A reference without its value is judged by its key** (`ShreddingCodec.openWithoutCiphertext`): erased
-  key → `Shredded`, withheld → `Withheld`, live key → `ShreddingException`, never "erased".
+  key → `Shredded`, withheld → `Withheld`, live key → `ShreddingException`, never "erased". A key answered
+  as live is confirmed with `ShreddingKeyStore.resolveKeyUncached` first, since a cached key may have been
+  erased by another instance. A key store that caches must implement it.
 - An import converts between the forms by the target's setting; a value whose key was erased travels as
   its reference.
 - **`EventStorage.detachedValueAudit()` reports what is held beside the events**, counts only:

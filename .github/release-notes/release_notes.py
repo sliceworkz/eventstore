@@ -42,7 +42,7 @@ BOT = "sliceworkz-software-factory[bot]"
 HOUSEKEEPING = re.compile(r"^(bump version|Release version|Prepare for next development|Pin our own libraries|"
                           r"Follow our own libraries|Dependency updates|(Minor|Patch|Major) update)", re.I)
 DOC_CAP = 24_000             # characters of one documentation file's diff
-INTRODUCTION = ("README.md", "CLAUDE.md")   # what a first release is read from: there is nothing to compare with
+INTRODUCTION = ("README.md", "RELEASING.md", "CLAUDE.md")   # what a first release is read from: nothing to compare with
 BODY_CAP = 4_000             # characters of one pull request description
 FACTS_CAP = 400_000          # characters of the whole bundle; the documentation is cut first
 TIMEOUT = 180                # seconds for one call to the router
@@ -290,8 +290,8 @@ def release_prs(facts: dict) -> set[int]:
 def facts_markdown(facts: dict) -> str:
     if facts.get("first"):
         out = [f"# Facts for {facts['slug']} {facts['end']}: its first release, with no earlier release to compare with",
-               "", "Introduce what this release is. The README and CLAUDE.md below say what the project is and does; the",
-               "pull requests are what led up to it.", ""]
+               "", "Introduce what this release is. The README and CLAUDE.md below say what the project is and does, RELEASING.md",
+               "(where there is one) what a release of it contains; the pull requests are what led up to it.", ""]
     else:
         out = [f"# Facts for {facts['slug']} {facts['end']}, since {facts['start']}", ""]
     out += ["## Pull requests and commits (hints: what the authors said)", ""]
@@ -322,7 +322,7 @@ def facts_markdown(facts: dict) -> str:
     out += [f"- added {n}({s})" for n, s in sorted(ev["added"].items())]
     out += [f"- removed {n}({s})" for n, s in sorted(ev["removed"].items())]
     out += [f"- changed {n}: ({b}) -> ({a})" for n, (b, a) in sorted(ev["changed"].items())]
-    out += ["", "## What the project is (its README and CLAUDE.md as released: the truth for a first release)" if facts.get("first")
+    out += ["", "## What the project is (its README, RELEASING.md and CLAUDE.md as released: the truth for a first release)" if facts.get("first")
             else "## Documentation changes (the truth: the repositories update their docs with every behaviour change)", ""]
     text = "\n".join(out)
     for f, d in facts["docs"]:

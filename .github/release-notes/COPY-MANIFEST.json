@@ -1,9 +1,9 @@
 {
   "source": "sliceworkz/software-factory",
-  "commit": "8d588aab4461e36f9ce13053ddbc8fa19b2e2e2a",
+  "commit": "9fdf519a9c16a3811842d088e35a4ca8ca9bef35",
   "files": {
-    "README.md": "eb26d7e7ee35872a55a3e218b439773671d7f288b5e78421a5d9241033116e1c",
-    "prompt.md": "3778ab58f8046869daa19833bee47791278f89ba1666812705189ced3dd178c5",
-    "release_notes.py": "8410c203224361e4cda9e29c7465d606babb7506a213eff7854ff02ad8466052"
+    "README.md": "c115f32656ba9ee7eb3dce4ee1950375c1d3b4a28367676bb6c1f83ac332e430",
+    "prompt.md": "a8505426a39f9872ce66b69da11aa0685be0db140613036824fac2a0fdf4b9dc",
+    "release_notes.py": "29cb229cdcca8b2636ba6b3e5fcc4e7655871f4282978e594fcdf76075fd4e0e"
   }
 }

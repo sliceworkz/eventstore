@@ -38,3 +38,7 @@ Rules:
 - Cite only pull requests that appear in the facts. Name classes, settings, paths and tools in `code`.
 - Plain words: no marketing, no "we", no exclamation marks.
 - Never invent. Every bullet traces to a pull request or a fact. When unsure whether something shipped, leave it out.
+- A first release (the facts say so) has nothing to upgrade from: introduce it instead. "In short" says it is the
+  first release and what the project is for. "✨ New" names what it offers, from the README and CLAUDE.md, at most
+  eight bullets, each citing a pull request only where one led to it. Leave out "Before you upgrade", "Improved" and
+  "Fixed"; what someone needs to run it (a setting, a database, a secret) is a bullet in "New".

@@ -42,6 +42,7 @@ BOT = "sliceworkz-software-factory[bot]"
 HOUSEKEEPING = re.compile(r"^(bump version|Release version|Prepare for next development|Pin our own libraries|"
                           r"Follow our own libraries|Dependency updates|(Minor|Patch|Major) update)", re.I)
 DOC_CAP = 24_000             # characters of one documentation file's diff
+INTRODUCTION = ("README.md", "CLAUDE.md")   # what a first release is read from: there is nothing to compare with
 BODY_CAP = 4_000             # characters of one pull request description
 FACTS_CAP = 400_000          # characters of the whole bundle; the documentation is cut first
 TIMEOUT = 180                # seconds for one call to the router
@@ -263,8 +264,13 @@ def gather(repo: str, slug: str, start: str | None, end: str) -> dict:
                 continue
             d = git(repo, "diff", "-U2", start, end, "--", f)
             docs.append((f, d[:DOC_CAP] + ("\n… (cut)" if len(d) > DOC_CAP else "")))
+    else:
+        for f in INTRODUCTION:
+            d = show(repo, end, f)
+            if d:
+                docs.append((f, d[:DOC_CAP] + ("\n… (cut)" if len(d) > DOC_CAP else "")))
     eb, ea = (event_records(repo, start) if start else {}), event_records(repo, end)
-    return {"slug": slug, "start": start, "end": end, "commits": commits, "prs": prs,
+    return {"slug": slug, "start": start, "end": end, "first": start is None, "commits": commits, "prs": prs,
             "dependencies": dependencies, "vex": vex, "lines": dict(lines), "docs": docs,
             "events": {"added": {n: ea[n] for n in ea.keys() - eb.keys()},
                        "removed": {n: eb[n] for n in eb.keys() - ea.keys()},
@@ -272,8 +278,9 @@ def gather(repo: str, slug: str, start: str | None, end: str) -> dict:
 
 
 def housekeeping_only(facts: dict) -> bool:
-    """Nothing but the App's dependency updates, version bumps and pins since the previous tag."""
-    return all(c["housekeeping"] for c in facts["commits"])
+    """Nothing but the App's dependency updates, version bumps and pins since the previous tag. A first release is
+    never that: it is introduced, whatever its commits."""
+    return not facts.get("first") and all(c["housekeeping"] for c in facts["commits"])
 
 
 def release_prs(facts: dict) -> set[int]:
@@ -281,7 +288,12 @@ def release_prs(facts: dict) -> set[int]:
 
 
 def facts_markdown(facts: dict) -> str:
-    out = [f"# Facts for {facts['slug']} {facts['end']}, since {facts['start'] or 'the beginning'}", ""]
+    if facts.get("first"):
+        out = [f"# Facts for {facts['slug']} {facts['end']}: its first release, with no earlier release to compare with",
+               "", "Introduce what this release is. The README and CLAUDE.md below say what the project is and does; the",
+               "pull requests are what led up to it.", ""]
+    else:
+        out = [f"# Facts for {facts['slug']} {facts['end']}, since {facts['start']}", ""]
     out += ["## Pull requests and commits (hints: what the authors said)", ""]
     for c in facts["commits"]:
         if c["housekeeping"]:
@@ -296,21 +308,25 @@ def facts_markdown(facts: dict) -> str:
     housekeeping = [c for c in facts["commits"] if c["housekeeping"]]
     out += [f"## Housekeeping commits ({len(housekeeping)}): dependency updates, version bumps, pins", ""]
     out += [f"- {c['subject']}" for c in housekeeping]
-    out += ["", "## Dependency versions between the two tags (exact; the script writes the Dependencies section)", ""]
-    out += [f"- {dependency_name(k)}: {b or '(new)'} -> {a or '(removed)'}" for k, b, a in facts["dependencies"]]
+    if not facts.get("first"):
+        out += ["", "## Dependency versions between the two tags (exact; the script writes the Dependencies section)", ""]
+        out += [f"- {dependency_name(k)}: {b or '(new)'} -> {a or '(removed)'}" for k, b, a in facts["dependencies"]]
     out += ["", "## Vulnerability decisions (.vex/openvex.json) that changed", ""]
     out += [f"- {v} on {p}: {b or '(none)'} -> {a or '(withdrawn)'}" for (v, p), b, a in facts["vex"]]
     out += ["", "## Lines changed per module (added / removed)", ""]
     out += [f"- {k}: +{a} / -{d}" for k, (a, d) in sorted(facts["lines"].items(), key=lambda kv: -sum(kv[1]))]
-    out += ["", "## Records in sealed event interfaces: added, removed, changed (stored names are wire format)", ""]
     ev = facts["events"]
+    if facts.get("first"):
+        ev = {"added": {}, "removed": {}, "changed": {}}      # every record is new: the docs say what they are
+    out += ["", "## Records in sealed event interfaces: added, removed, changed (stored names are wire format)", ""]
     out += [f"- added {n}({s})" for n, s in sorted(ev["added"].items())]
     out += [f"- removed {n}({s})" for n, s in sorted(ev["removed"].items())]
     out += [f"- changed {n}: ({b}) -> ({a})" for n, (b, a) in sorted(ev["changed"].items())]
-    out += ["", "## Documentation changes (the truth: the repositories update their docs with every behaviour change)", ""]
+    out += ["", "## What the project is (its README and CLAUDE.md as released: the truth for a first release)" if facts.get("first")
+            else "## Documentation changes (the truth: the repositories update their docs with every behaviour change)", ""]
     text = "\n".join(out)
     for f, d in facts["docs"]:
-        part = f"\n### {f}\n```diff\n{d}\n```\n"
+        part = f"\n### {f}\n```{'markdown' if facts.get('first') else 'diff'}\n{d}\n```\n"
         if len(text) + len(part) > FACTS_CAP:
             text += f"\n(further documentation changes left out: the facts are capped at {FACTS_CAP} characters)\n"
             break
@@ -321,7 +337,8 @@ def facts_markdown(facts: dict) -> str:
 # --- the sections the script writes itself ----------------------------------------------------------------------
 
 def dependencies_section(facts: dict) -> str:
-    if not facts["dependencies"]:
+    """The Dependencies section, from the exact versions. A first release has none: nothing was updated."""
+    if not facts["dependencies"] or facts.get("first"):
         return ""
     rows = []
     for key, before, after in facts["dependencies"]:
@@ -460,8 +477,9 @@ def promote(md: str) -> str:
     return re.sub(r"(?m)^#(#{1,5}) ", lambda m: m.group(1) + " ", md)
 
 
-def add_section(path: Path, product: str, version: str, date: str, notes: str) -> None:
-    """This version's notes on top of the release line's file, which its .0 creates."""
+def add_section(path: Path, product: str, version: str, date: str, notes: str, first: bool = False) -> None:
+    """This version's notes on top of the release line's file, which its .0 creates; ``first`` when no release of the
+    product came before."""
     major, minor, _ = (int(p) for p in version.split("."))
     heading = f"## {version} · {date}"
     section = f"{heading}\n\n{demote(notes).strip()}\n"
@@ -472,10 +490,13 @@ def add_section(path: Path, product: str, version: str, date: str, notes: str) -
         head, sep, rest = text.partition("\n## ")
         text = f"{head.rstrip()}\n\n{section}\n## {rest}" if sep else f"{text.rstrip()}\n\n{section}"
     else:
-        previous = f"{major}.{minor - 1}" if minor else f"{major - 1}.x" if major else "the first release"
-        text = (f"# {product} {major}.{minor} release notes\n\n"
-                f"Everything since {previous}, newest first. Coming from {previous} or older: read the whole page, "
-                f"above all every *Before you upgrade*.\n\n{section}")
+        if first:
+            intro = f"Every release of {major}.{minor}, newest first, from the first release of {product}."
+        else:
+            previous = f"{major}.{minor - 1}" if minor else f"{major - 1}.x"
+            intro = (f"Everything since {previous}, newest first. Coming from {previous} or older: read the whole page, "
+                     f"above all every *Before you upgrade*.")
+        text = f"# {product} {major}.{minor} release notes\n\n{intro}\n\n{section}"
     path.write_text(text, encoding="utf-8")
 
 
@@ -525,7 +546,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--dir", default=".")
     for name in ("trial", "facts"):
         t = sub.add_parser(name)
-        t.add_argument("--from", dest="start", required=True)
+        t.add_argument("--from", dest="start", help="the release before it; left out for a first release")
         t.add_argument("--to", dest="end", required=True)
         t.add_argument("--repository")
         t.add_argument("--dir", default=".")
@@ -545,15 +566,16 @@ def main(argv: list[str] | None = None) -> int:
             facts["end"] = f"v{args.version}"
             notes = notes_for(facts)
             add_section(Path(args.dir) / NOTES_FILE, args.product or product_of(slug), args.version,
-                        datetime.datetime.now(datetime.timezone.utc).date().isoformat(), notes)
+                        datetime.datetime.now(datetime.timezone.utc).date().isoformat(), notes, first=start is None)
             summary(f"### Release notes of {args.version}\n\n{notes}")
-            print(f"Release notes of {args.version} added to {NOTES_FILE} (since {start or 'the beginning'}, "
+            print(f"Release notes of {args.version} added to {NOTES_FILE} (since {start or 'nothing: the first release'}, "
                   f"{'from the facts alone' if housekeeping_only(facts) else 'written by the model'}).")
         elif args.command == "body":
             Path(args.out).write_text(release_body(Path(args.dir) / NOTES_FILE, args.version, slug_of(args)),
                                       encoding="utf-8")
         elif args.command in ("trial", "facts"):
-            start, end = release_ref(args.dir, args.start), release_ref(args.dir, args.end)
+            start = release_ref(args.dir, args.start) if args.start else None
+            end = release_ref(args.dir, args.end)
             facts = gather(args.dir, slug_of(args), start, end)
             print(facts_markdown(facts) if args.command == "facts" else notes_for(facts))
         return 0

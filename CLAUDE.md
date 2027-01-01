@@ -1813,3 +1813,11 @@ step when the scan changes. A statement names the vulnerability by the id the sc
 CVE number) and the package by its purl with version.
 
 Every morning `rescan-releases.yaml` scans the latest release of each `release/X.Y` branch again (`.github/vulnerability-scan/rescan-releases.py`) and opens an issue, "Known vulnerabilities in <repo> <version>", for a blocking finding, closing it once it is fixed or the release is replaced. `scan.sh` and `rescan-releases.py` are identical in eventstore, eventmodeling, dashboard, plugins and modeler: change them in all five. **[SUPPLY-CHAIN.md](SUPPLY-CHAIN.md)** explains the whole of it (SBOMs, scans, re-scan, Dependabot, the setup outside the code and the decisions behind it); keep it in step with any change to them.
+
+## Release notes
+
+*Release 2 · Tag* writes the notes of every release with a language model, from the facts since the previous release,
+on top of `RELEASE-NOTES.md` on the release branch, and *Release 3 · Publish* puts them on the GitHub release
+(sliceworkz/software-factory, `docs/release-notes.md`). `.github/release-notes/` is a copy of the Software Factory's
+`release_notes/`, checked against its manifest: never edit it here, where it refuses to run once changed; change it
+there and replace the copy. `RELEASE-NOTES.md` lives on release branches only.

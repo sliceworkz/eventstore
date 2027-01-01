@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   actions: read
+  pull-requests: read   # the release notes read the release's pull requests
 
 jobs:
   release:
@@ -86,6 +87,20 @@ jobs:
       - name: Update workflow run name
         run: |
           echo "::notice title=Release 2 · Tag::Releasing v$RELEASE_VERSION"
+
+      # The release notes (.github/release-notes/, sliceworkz/software-factory's docs/release-notes.md), before the
+      # scans, so a router that does not answer stops the release within a minute: the notes of this version, written
+      # by the model from the facts since the previous release, go on top of RELEASE-NOTES.md, which "Set release
+      # version" commits with the tag. A release of dependency updates only is written from the facts, with no model.
+      # A failure stops the release here, with nothing committed, tagged or pushed.
+      - name: Write the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES_LLM_URL: ${{ secrets.RELEASE_NOTES_LLM_URL }}
+          RELEASE_NOTES_LLM_KEY: ${{ secrets.RELEASE_NOTES_LLM_KEY }}
+          RELEASE_NOTES_LLM_MODEL: ${{ secrets.RELEASE_NOTES_LLM_MODEL }}
+          PRODUCT: Sliceworkz Eventstore
+        run: python3 -I .github/release-notes/release_notes.py write --version "$RELEASE_VERSION" --product "$PRODUCT"
       
       # The code scan of the release (CODE-SCANNING.md), before anything is built or changed: the commit about to
       # be released, whole, with this branch's .github/code-scan.yaml. A scan that cannot run (no configuration, a

@@ -157,7 +157,10 @@ jobs:
           echo "Setting version to $RELEASE_VERSION"
           mvn versions:set -DnewVersion=$RELEASE_VERSION -DprocessAllModules -DgenerateBackupPoms=false
           
-          git add .
+          # the poms, and the release notes, which a line's first release adds as a new file; nothing else the
+          # build may have left in the checkout
+          git add -u
+          git add RELEASE-NOTES.md
           git commit -m "Release version $RELEASE_VERSION" || echo "No changes to commit"
       
       # Before anything is tagged or pushed: a release must not depend on a SNAPSHOT
@@ -185,7 +188,7 @@ jobs:
           
           mvn versions:set -DnewVersion=$NEXT_VERSION -DprocessAllModules -DgenerateBackupPoms=false
           
-          git add .
+          git add -u
           git commit -m "Prepare for next development iteration: $NEXT_VERSION"
       
       # The tag and the branch in one atomic push: both land or neither does, so a refused push leaves

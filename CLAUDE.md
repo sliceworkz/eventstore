@@ -1336,10 +1336,15 @@ audit.** It holds the reasons and the rejected alternatives. The rules:
   ciphertext only: move the keys too.
 - A component that was a plain field when its events were written cannot be read as a `Shreddable`;
   migrate with `EventStoreImporter.transform` or a `@LegacyEvent` upcaster.
-- **Where the ciphertext is kept is a storage setting, `ShreddableValuePlacement`**: `EMBEDDED` (default,
-  the envelope `{alg, dek, sub, iv, ct}` in the payload) or `DETACHED` (`{alg, dek, sub, ref}` in the
-  payload, the ciphertext beside the event: `<prefix>detached_values`, a map in memory, files under
-  `detached-values/`). Still encrypted under the same key; keys and values in separate tables. It governs
+- **Erasure combines crypto-shredding with physical deletion, by design**: destroying the key covers every
+  copy (WAL, replicas, backups), which only ever hold ciphertext; deleting the detached value empties the live
+  store. Keep both halves: never store a detached value unencrypted, never skip the delete because the key is
+  gone. The first half needs the keys outside the events' backups.
+- **Where the ciphertext is kept is a storage setting, `ShreddableValuePlacement`**: `DETACHED` (default
+  of every shipped storage: `{alg, dek, sub, ref}` in the payload, the ciphertext beside the event:
+  `<prefix>detached_values`, a map in memory, files under `detached-values/`) or `EMBEDDED` (the envelope
+  `{alg, dek, sub, iv, ct}` in the payload). The SPI method's own default stays `EMBEDDED`: a backend that
+  does not know about detaching embeds. Still encrypted under the same key; keys and values in separate tables. It governs
   `Shreddable` values only: personal data in a plain field, a tag or a subject id stays in the event.
 - **The storage converts at its boundary**: it detaches on `append`/`importEvents` and embeds on every
   read, so SPI payloads are always the embedded form and nothing above the storage knows.
@@ -1349,21 +1354,22 @@ audit.** It holds the reasons and the rejected alternatives. The rules:
 - **Values are written in the event's transaction**: Postgres in the append statement (a CTE, only when
   the events were inserted), in memory under the lock, the file store before the event files (orphans
   removed at start). A detaching Postgres storage refuses to start without its table under
-  `VALIDATE`/`NONE`.
+  `VALIDATE`/`NONE`, also when nobody chose to detach and when the role holds no privilege on it. Do not
+  fall back to embedding.
 - **Erasure destroys the keys first, then deletes the values by subject** (`EventStorage.eraseDetachedValues`,
   category null = all), not in one transaction; `ErasureReport.detachedValuesErased()` counts them. A
   repeated erasure finishes one that stopped in between. An in-flight append racing an erasure is accepted.
 - **A reference without its value is judged by its key** (`ShreddingCodec.openWithoutCiphertext`): erased
   key → `Shredded`, withheld → `Withheld`, live key → `ShreddingException`, never "erased". A key answered
   as live is confirmed with `ShreddingKeyStore.resolveKeyUncached` first, since a cached key may have been
-  erased by another instance. A key store that caches must implement it.
+  erased by another instance. A key store that caches must implement it. `openWithoutCiphertext` is abstract.
 - An import converts between the forms by the target's setting; a value whose key was erased travels as
   its reference.
 - **`EventStorage.detachedValueAudit()` reports what is held beside the events**, counts only:
   `categories()` (subjects and values per category) and `valuesSealedUnder(keys)` (per key, with its
   subject). It reports what is held, not the setting; empty means "cannot report", never "holds nothing".
 
-Tests: `ShreddableEventDataTest` and `DetachedShreddableEventDataTest` (TCK, per backend),
+Tests: `ShreddableEventDataTest` and `EmbeddedShreddableEventDataTest` (TCK, per backend),
 `DetachedPersonalDataTest` (TCK: erasure, the audit, switched and mixed stores, import in every direction),
 `DetachedPayloadsTest`, `DetachedValueAuditTest`, `InMemoryFsDetachedValuesTest`, `PostgresDetachedValuesTableTest`,
 `ReaderEntitlementTest`, `AesGcmShreddingCodecTest`,

@@ -607,7 +607,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 	private volatile Duration lockTimeout = PostgresEventStorage.Builder.DEFAULT_LOCK_TIMEOUT;
 
 	/** see {@link #shreddableValuePlacement(ShreddableValuePlacement)} */
-	private volatile ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
+	private volatile ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.DETACHED;
 
 	/**
 	 * Where the ciphertext of a protected value appended or imported is written: in the payload, or in
@@ -615,11 +615,11 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 	 * whatever this is. Set by {@link PostgresEventStorage.Builder#shreddableValuePlacement}, which is the
 	 * public spelling, before {@link #start(Duration)}.
 	 *
-	 * @param placement where new values are written; {@code null} restores {@link ShreddableValuePlacement#EMBEDDED}
+	 * @param placement where new values are written; {@code null} restores {@link ShreddableValuePlacement#DETACHED}
 	 * @return this instance for method chaining
 	 */
 	PostgresEventStorageImpl shreddableValuePlacement ( ShreddableValuePlacement placement ) {
-		this.shreddableValuePlacement = placement == null ? ShreddableValuePlacement.EMBEDDED : placement;
+		this.shreddableValuePlacement = placement == null ? ShreddableValuePlacement.DETACHED : placement;
 		return this;
 	}
 
@@ -1099,10 +1099,17 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 		}
 	}
 
+	/**
+	 * Says what to do about it, whoever chose the placement: detaching is the default, so the reader may
+	 * never have set it. The table is looked up in {@code information_schema}, which hides a table the role
+	 * holds no privilege on, so "missing" and "not granted" are told together.
+	 */
 	private String missingDetachedValuesTableMessage ( ) {
-		return ("event storage '%s' is set to store personal data detached from its events, and table '%sdetached_values' "
-				+ "does not exist. Start it once with DatabaseInitMode.ENSURE, or create the table and its index as "
-				+ "ensure-schema.sql does (the quickstart DDL holds them under 'DETACHED VALUES').").formatted(name, prefix);
+		return ("event storage '%s' keeps the ciphertext of Shreddable values beside its events (ShreddableValuePlacement.DETACHED, the default), "
+				+ "and table '%sdetached_values' does not exist or this role holds no privilege on it. Start it once with "
+				+ "DatabaseInitMode.ENSURE, or create the table and its index as ensure-schema.sql does (the quickstart DDL holds "
+				+ "them under 'DETACHED VALUES'); grant the role SELECT, INSERT and DELETE on it, or SELECT alone if it only reads. "
+				+ "To keep the ciphertext in the events instead, build the storage with .shreddableValuePlacement(ShreddableValuePlacement.EMBEDDED).").formatted(name, prefix);
 	}
 
 	private void checkLeasesTable(Connection connection) throws SQLException {
@@ -3670,7 +3677,7 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 			}
 		} catch ( SQLException e ) {
 			if ( isUndefinedTable(e) ) {
-				throw new EventStorageException(missingDetachedValuesTableMessage(), e);
+				throw new EventStorageException("events in storage '%s' refer to values held in table '%sdetached_values', which does not exist".formatted(name, prefix), e);
 			}
 			throw new EventStorageException("failed to read detached values", e);
 		}

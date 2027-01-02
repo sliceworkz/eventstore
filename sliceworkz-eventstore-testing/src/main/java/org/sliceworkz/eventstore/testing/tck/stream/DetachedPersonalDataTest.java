@@ -90,8 +90,8 @@ import org.sliceworkz.eventstore.testing.tck.stream.ShreddableEventDataTest.Tran
  *   <li>a storage reads both forms whatever it is set to, so a storage switched between the two, and an
  *       import between two storages set differently, read exactly as the events were written.</li>
  * </ul>
- * The whole of {@link ShreddableEventDataTest} runs against detached storages too, in
- * {@link DetachedShreddableEventDataTest}.
+ * The whole of {@link ShreddableEventDataTest} runs against detached storages, and against embedding ones in
+ * {@link EmbeddedShreddableEventDataTest}.
  */
 public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 

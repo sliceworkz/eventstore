@@ -482,8 +482,9 @@ public interface EventStorage extends AutoCloseable {
 	 * <p>
 	 * Only appends and imports follow it. A storage reads both forms whatever it is set to, so switching a
 	 * storage from one to the other needs no migration and a storage holding both is normal; see
-	 * {@link ShreddableValuePlacement}. The default answers {@link ShreddableValuePlacement#EMBEDDED}: a storage
-	 * written before detached values existed keeps every value in its payload, as it always has.
+	 * {@link ShreddableValuePlacement}. The storages shipped with this library detach unless they are told
+	 * to embed. This method's own default answers {@link ShreddableValuePlacement#EMBEDDED}, because a
+	 * storage that does not know about detached values does keep every value in its payload.
 	 *
 	 * @return where new values are written
 	 */
@@ -540,8 +541,8 @@ public interface EventStorage extends AutoCloseable {
 	 * or a subject id stays in the event whatever the placement.
 	 * <p>
 	 * Either way the value is encrypted under its subject's key, and either way destroying the key makes
-	 * it unreadable everywhere a copy of it went: WAL, replicas, backups, exports. What differs is what an
-	 * erasure leaves in the live storage.
+	 * it unreadable everywhere a copy of it went: WAL, replicas, backups, exports, as long as that copy
+	 * does not hold the key too. What differs is what an erasure leaves in the live storage.
 	 * <ul>
 	 *   <li>{@link #EMBEDDED}: the envelope, ciphertext included, is part of the event's payload, and the
 	 *       payload is never rewritten, so the ciphertext stays, unreadable. Nothing beyond the event is
@@ -549,7 +550,8 @@ public interface EventStorage extends AutoCloseable {
 	 *   <li>{@link #DETACHED}: the payload holds the envelope's label and a reference, and the ciphertext
 	 *       is written beside the event, in the same transaction as the event. An erasure deletes it after
 	 *       destroying the key, so it is gone from the storage too. A read of an event holding such a value
-	 *       costs one lookup per page of events.</li>
+	 *       costs one lookup per page of events. What the storages shipped with this library do unless
+	 *       told otherwise.</li>
 	 * </ul>
 	 * A storage hands its events up in the embedded form whichever way they were written:
 	 * {@link #query}, {@link #getEventById} and {@link #append} answer a payload with the ciphertext put

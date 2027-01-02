@@ -211,7 +211,7 @@ class InMemoryEventStorageImpl implements EventStorage {
 	 * @see InMemoryEventStorage.Builder#build()
 	 */
 	InMemoryEventStorageImpl ( String name, Limit absoluteLimit, List<StoredEvent> initialEvents, Map<String, Bookmark> initialBookmarks, ShreddingCodec shreddingCodec, EventStoreObserver observer ) {
-		this(name, absoluteLimit, initialEvents, initialBookmarks, shreddingCodec, observer, ShreddableValuePlacement.EMBEDDED, DetachedValueStore.inMemory(), events -> { });
+		this(name, absoluteLimit, initialEvents, initialBookmarks, shreddingCodec, observer, ShreddableValuePlacement.DETACHED, DetachedValueStore.inMemory(), events -> { });
 	}
 
 	/**

@@ -37,7 +37,7 @@ import org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement;
  * @param resultLimit   absolute cap on rows a query may return, or {@code null} for the default
  * @param prefix        table/namespace prefix, or {@code null} for the backend default
  * @param shreddableValuePlacement where the storage writes the ciphertext of a protected value, or
- *                      {@code null} for the default, {@link ShreddableValuePlacement#EMBEDDED}. Every
+ *                      {@code null} for the default, {@link ShreddableValuePlacement#DETACHED}. Every
  *                      backend honours it: the in-tree storages behave alike under either setting
  */
 public record StorageOptions ( String discriminator, Integer resultLimit, String prefix, ShreddableValuePlacement shreddableValuePlacement ) {
@@ -56,11 +56,11 @@ public record StorageOptions ( String discriminator, Integer resultLimit, String
 	}
 
 	/**
-	 * @return where the storage writes the ciphertext of a protected value, {@link ShreddableValuePlacement#EMBEDDED}
+	 * @return where the storage writes the ciphertext of a protected value, {@link ShreddableValuePlacement#DETACHED}
 	 *         when not set
 	 */
 	public ShreddableValuePlacement placement ( ) {
-		return shreddableValuePlacement == null ? ShreddableValuePlacement.EMBEDDED : shreddableValuePlacement;
+		return shreddableValuePlacement == null ? ShreddableValuePlacement.DETACHED : shreddableValuePlacement;
 	}
 
 	/**

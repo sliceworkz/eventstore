@@ -337,7 +337,7 @@ public interface PostgresEventStorage extends EventStorage {
 		private Duration notificationStartupTimeout = DEFAULT_NOTIFICATION_STARTUP_TIMEOUT;
 		private Duration lockTimeout = DEFAULT_LOCK_TIMEOUT;
 		private Duration notificationProbeInterval = DEFAULT_NOTIFICATION_PROBE_INTERVAL;
-		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.EMBEDDED;
+		private ShreddableValuePlacement shreddableValuePlacement = ShreddableValuePlacement.DETACHED;
 		private Limit limit = Limit.none();
 		private EventStoreObserver observer = EventStoreObserver.NOOP;
 		private MetricsTrackerFactory poolMetrics;
@@ -644,21 +644,23 @@ public interface PostgresEventStorage extends EventStorage {
 		}
 
 		/**
-		 * Where the ciphertext of a protected value appended or imported from now on is written: in the
-		 * event's payload ({@link ShreddableValuePlacement#EMBEDDED}, the default), or beside the event in
-		 * {@code <prefix>detached_values}, inserted by the same statement as the event
-		 * ({@link ShreddableValuePlacement#DETACHED}). An erasure deletes a detached value after destroying
+		 * Where the ciphertext of a protected value appended or imported from now on is written: beside the
+		 * event in {@code <prefix>detached_values}, inserted by the same statement as the event
+		 * ({@link ShreddableValuePlacement#DETACHED}, the default), or in the event's payload
+		 * ({@link ShreddableValuePlacement#EMBEDDED}). An erasure deletes a detached value after destroying
 		 * its key, so its ciphertext is gone from the database too, not only unreadable; a read of a page
 		 * holding detached values costs one lookup on that table.
 		 * <p>
 		 * The storage reads both forms whatever it is set to, so switching needs no migration and a store
-		 * holding both is normal. {@code ENSURE} creates the table whatever the setting; a
-		 * {@code VALIDATE} or {@code NONE} deployment set to detach needs it created first, and starting
-		 * without it fails naming it.
+		 * holding both is normal. {@code ENSURE} creates the table whatever the setting. A
+		 * {@code VALIDATE} or {@code NONE} deployment needs it created first, and its role needs a
+		 * privilege on it: a storage set to detach, by default or not, refuses to start when the table is
+		 * missing or hidden from its role, and naming {@code EMBEDDED} here is how a deployment does
+		 * without it.
 		 * <pre>{@code
 		 * EventStorage storage = PostgresEventStorage.newBuilder()
 		 *     .shredding()
-		 *     .shreddableValuePlacement(ShreddableValuePlacement.DETACHED)
+		 *     .shreddableValuePlacement(ShreddableValuePlacement.EMBEDDED)
 		 *     .build();
 		 * }</pre>
 		 *
@@ -668,7 +670,7 @@ public interface PostgresEventStorage extends EventStorage {
 		 */
 		public Builder shreddableValuePlacement ( ShreddableValuePlacement placement ) {
 			if ( placement == null ) {
-				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.EMBEDDED");
+				throw new IllegalArgumentException("placement cannot be null.  Leave it unset for ShreddableValuePlacement.DETACHED");
 			}
 			this.shreddableValuePlacement = placement;
 			return this;

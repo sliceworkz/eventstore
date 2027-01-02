@@ -752,7 +752,14 @@ class InMemoryEventStorageImpl implements EventStorage {
 
 			@Override
 			public List<CategoryTotals> categories ( ) {
-				return DetachedValueCounts.categories(heldValues());
+				return DetachedValueCounts.categories(heldValues().stream().map(DetachedValue::subject).toList());
+			}
+
+			@Override
+			public Optional<List<CategoryTotals>> embeddedCategories ( ) {
+				checkNotClosed();
+				return Optional.of(DetachedValueCounts.categories(
+						eventlog.stream().flatMap(event -> DetachedPayloads.embeddedSubjectsIn(event).stream()).toList()));
 			}
 
 			@Override

@@ -207,6 +207,22 @@ public final class DetachedPayloads {
 	}
 
 	/**
+	 * Whose values a stored event holds embedded, for counting them.
+	 *
+	 * @param event an event as stored
+	 * @return the subject of each embedded envelope, one entry per envelope, in the order met; empty when
+	 *         it holds none
+	 */
+	public static List<DataSubject> embeddedSubjectsIn ( StoredEvent event ) {
+		if ( !maySealValues(event.tags()) || event.payload() == null || !event.payload().contains("\"" + FIELD_CIPHERTEXT + "\"") ) {
+			return List.of();
+		}
+		List<DataSubject> subjects = new ArrayList<>();
+		collectEmbeddedSubjects(parse(event.payload()), subjects);
+		return subjects;
+	}
+
+	/**
 	 * The references of the detached envelopes in a stored event, to look their values up.
 	 *
 	 * @param event an event as stored
@@ -383,6 +399,22 @@ public final class DetachedPayloads {
 			}
 		}
 		return node;
+	}
+
+	private static void collectEmbeddedSubjects ( JsonNode node, List<DataSubject> subjects ) {
+		if ( node instanceof ObjectNode object ) {
+			if ( isEmbeddedEnvelope(object) ) {
+				subjects.add(subjectOf(object.get(FIELD_SUBJECT)));
+				return;
+			}
+			for ( JsonNode child : object.values() ) {
+				collectEmbeddedSubjects(child, subjects);
+			}
+		} else if ( node instanceof ArrayNode array ) {
+			for ( JsonNode child : array ) {
+				collectEmbeddedSubjects(child, subjects);
+			}
+		}
 	}
 
 	private static void collectRefs ( JsonNode node, Set<String> refs ) {

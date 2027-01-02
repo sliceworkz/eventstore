@@ -20,11 +20,13 @@ package org.sliceworkz.eventstore.shredding;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * What a storage holds beside its events, for a report: the values it keeps detached
  * ({@link org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#DETACHED}), counted, and never
- * handed out.
+ * handed out. And, on request, what it still holds <em>inside</em> them ({@link #embeddedCategories()}):
+ * the ciphertext no erasure deletes.
  * <p>
  * The counterpart of {@link ShreddingAudit} on the other side of the erasure. A key store says which keys
  * exist and which were destroyed; this says how much ciphertext is still kept beside the events, which is
@@ -49,6 +51,29 @@ public interface DetachedValueAudit {
 	 * @throws org.sliceworkz.eventstore.spi.EventStorageException if the storage cannot be read
 	 */
 	List<CategoryTotals> categories ( );
+
+	/**
+	 * The values whose ciphertext is inside the events' payloads, per category, every subject type
+	 * together: written by a storage set to
+	 * {@link org.sliceworkz.eventstore.spi.EventStorage.ShreddableValuePlacement#EMBEDDED}, and never moved
+	 * since, because a stored event does not change.
+	 * <p>
+	 * An erasure makes such a value unreadable and cannot delete it, so <b>a value counts whether its key
+	 * is live or destroyed</b>: the count says how much ciphertext stays in the log for good, and does not
+	 * go down when a subject is erased.
+	 * <p>
+	 * <b>This reads every event that holds a protected value</b>, where {@link #categories()} counts a table
+	 * of values only. Ask it when somebody wants to know, not on every refresh of a screen: once a storage
+	 * is set to detach, the answer no longer grows, except by an import done by a storage set to embed.
+	 *
+	 * @return one entry per category with at least one embedded value, ordered by category, an empty list
+	 *         when no event holds one; or {@link Optional#empty()} when this storage cannot tell, which is
+	 *         the default and is not a claim to hold none
+	 * @throws org.sliceworkz.eventstore.spi.EventStorageException if the storage cannot be read
+	 */
+	default Optional<List<CategoryTotals>> embeddedCategories ( ) {
+		return Optional.empty();
+	}
 
 	/**
 	 * How many values are still held, sealed under each of the given keys.

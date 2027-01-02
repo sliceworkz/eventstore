@@ -136,7 +136,9 @@ role cannot decrypt without the key. A storage that detaches refuses to start fo
 privilege on the table, as if the table were missing. A role that only reports on it, and reads no
 events, needs less: `detachedValueAudit()` counts rows by subject, category and key, and `GRANT SELECT
 (subject_type, subject_id, subject_category, key_id) ON <prefix>detached_values TO <reporting_role>;`
-answers it without showing a ciphertext.
+answers it without showing a ciphertext. Its `embeddedCategories()` is the exception: it counts the values
+still inside the events, so it reads the payloads and needs `SELECT` on `<prefix>events`. It scans that
+whole table, so run it when somebody asks and not from a screen that refreshes.
 
 A role that must read the events but never the personal data in them is granted every column of the
 key table *except* `key_material`:

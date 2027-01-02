@@ -3752,6 +3752,27 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 	}
 
 	/**
+	 * Counts the sealed envelopes that carry their ciphertext, in the events tagged with a key: the SQL
+	 * form of {@code DetachedPayloads.isEmbeddedEnvelope}. The path is {@code strict} because {@code .**}
+	 * in lax mode unwraps arrays as well and so meets an envelope inside one twice; the absence of a
+	 * reference is checked outside the path because in strict mode {@code exists} on a missing member is
+	 * unknown rather than false. No index serves it: the tag indexes hold whole tags, and "any tag
+	 * starting with dek:" is not one.
+	 */
+	private static final String EMBEDDED_CATEGORIES_SQL = """
+			SELECT envelope->'sub'->>'category' AS category,
+			       count(DISTINCT (envelope->'sub'->>'type', envelope->'sub'->>'id')) AS subjects,
+			       count(*) AS embedded
+			FROM %1$sevents e
+			CROSS JOIN LATERAL jsonb_path_query(e.event_data, 'strict $.** ? (
+			       @.alg.type() == "string" && @.dek.type() == "string" && @.iv.type() == "string" && @.ct.type() == "string"
+			       && @.sub.type.type() == "string" && @.sub.id.type() == "string" && @.sub.category.type() == "string")') AS envelope
+			WHERE EXISTS (SELECT 1 FROM unnest(e.event_tags) AS tag WHERE starts_with(tag, 'dek:'))
+			  AND envelope->'ref' IS NULL
+			GROUP BY 1 ORDER BY 1
+			""";
+
+	/**
 	 * Counts what {@code <prefix>detached_values} holds, never selecting a value. A table that was never
 	 * created holds nothing, whatever the setting: under {@code VALIDATE}/{@code NONE} a storage set to
 	 * embed may run on a database without it.
@@ -3778,6 +3799,23 @@ class PostgresEventStorageImpl implements PostgresEventStorage {
 						return List.of();
 					}
 					throw new EventStorageException("failed to count the detached values", e);
+				}
+			}
+
+			@Override
+			public Optional<List<CategoryTotals>> embeddedCategories ( ) {
+				checkNotClosed();
+				String sql = EMBEDDED_CATEGORIES_SQL.formatted(prefix);
+				try ( Connection connection = dataSource.getConnection();
+						PreparedStatement stmt = connection.prepareStatement(sql);
+						ResultSet rs = stmt.executeQuery() ) {
+					List<CategoryTotals> totals = new ArrayList<>();
+					while ( rs.next() ) {
+						totals.add(new CategoryTotals(rs.getString("category"), rs.getLong("subjects"), rs.getLong("embedded")));
+					}
+					return Optional.of(totals);
+				} catch ( SQLException e ) {
+					throw new EventStorageException("failed to count the values embedded in the events", e);
 				}
 			}
 

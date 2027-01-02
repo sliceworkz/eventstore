@@ -26,24 +26,25 @@ import java.util.Set;
 import java.util.TreeMap;
 
 import org.sliceworkz.eventstore.serialization.json.DetachedValue;
+import org.sliceworkz.eventstore.shredding.DataSubject;
 import org.sliceworkz.eventstore.shredding.DetachedValueAudit.CategoryTotals;
 import org.sliceworkz.eventstore.shredding.DetachedValueAudit.SealedUnder;
 import org.sliceworkz.eventstore.shredding.KeyId;
 
 /**
  * The counting an in-memory storage's {@link org.sliceworkz.eventstore.shredding.DetachedValueAudit} does
- * over the values it holds, the same answers the PostgreSQL storage gives with SQL.
+ * over the values it holds, beside its events and inside them, the same answers the PostgreSQL storage gives with SQL.
  */
 final class DetachedValueCounts {
 
 	private DetachedValueCounts ( ) { }
 
-	static List<CategoryTotals> categories ( Collection<DetachedValue> values ) {
+	static List<CategoryTotals> categories ( Collection<DataSubject> subjectPerValue ) {
 		Map<String, Set<List<String>>> subjects = new TreeMap<>();
 		Map<String, Long> counts = new TreeMap<>();
-		for ( DetachedValue value : values ) {
-			String category = value.subject().category();
-			subjects.computeIfAbsent(category, c -> new HashSet<>()).add(List.of(value.subject().type(), value.subject().id()));
+		for ( DataSubject subject : subjectPerValue ) {
+			String category = subject.category();
+			subjects.computeIfAbsent(category, c -> new HashSet<>()).add(List.of(subject.type(), subject.id()));
 			counts.merge(category, 1L, Long::sum);
 		}
 		return counts.entrySet().stream()

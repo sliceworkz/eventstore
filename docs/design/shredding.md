@@ -445,6 +445,16 @@ read as "the personal data is beside the event" when only the sealed values are.
   its subject index, with no index on the key id. It reports what the storage holds, not how it is set:
   a storage that never detached a value reports nothing, a switched store reports what it detached
   before. Empty for a storage that cannot report, so silence is never read as "holds nothing".
+- **The ciphertext still inside the events is counted too, on request.** `embeddedCategories()` on the same
+  audit counts, per category, the subjects and values whose envelope carries its ciphertext: what an
+  erasure makes unreadable and cannot delete. A value counts whether its key is live or destroyed, since
+  the question is how much ciphertext stays in the log, so the count does not go down on an erasure. It
+  reads every event tagged with a key, because nothing but the payload says where a value sits; on
+  PostgreSQL that is a scan of the events table in one read-only statement, which holds back no reader:
+  7 to 11 seconds for a million events, half of them holding a value (PG18 in Docker on a developer machine).
+  The alternative — a marker written beside each event that embeds — loses because it cannot be had for
+  the events the count is about, which were written without it and are never rewritten. Answering it is
+  optional: the default says "cannot tell", never "none".
 - **The race is accepted.** An append sealing a value for a subject in flight while that subject is
   erased can land a value after the deletion; its key is new and live, so it is not erased data but new
   data, erased by the next erasure of the subject. Nothing coordinates the two.

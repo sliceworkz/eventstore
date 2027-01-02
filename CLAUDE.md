@@ -1368,6 +1368,8 @@ audit.** It holds the reasons and the rejected alternatives. The rules:
 - **`EventStorage.detachedValueAudit()` reports what is held beside the events**, counts only:
   `categories()` (subjects and values per category) and `valuesSealedUnder(keys)` (per key, with its
   subject). It reports what is held, not the setting; empty means "cannot report", never "holds nothing".
+  `embeddedCategories()` counts the ciphertext still inside the events, erased or not; it scans the events,
+  so never call it on a refresh.
 
 Tests: `ShreddableEventDataTest` and `EmbeddedShreddableEventDataTest` (TCK, per backend),
 `DetachedPersonalDataTest` (TCK: erasure, the audit, switched and mixed stores, import in every direction),

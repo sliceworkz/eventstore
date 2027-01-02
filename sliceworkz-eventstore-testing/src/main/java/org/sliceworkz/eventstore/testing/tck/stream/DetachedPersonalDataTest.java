@@ -262,11 +262,45 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 	}
 
 	@ForEachBackend
+	void theAuditCountsTheValuesStillInsideTheEventsErasedOrNot ( ) {
+		stream(storage()).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
+		assertEquals(List.of(), embedded(storage()), "a detaching storage leaves no ciphertext in its events");
+
+		EventStorage embedding = otherStorage("embedding", ShreddableValuePlacement.EMBEDDED);
+		EventStream<PaymentEvent> payments = stream(embedding);
+		payments.append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
+		payments.append(AppendCriteria.none(), Event.of(new DocumentSigned("doc-1", List.of(Shreddable.of("Alice Martin", ALICE), Shreddable.of("Bob Jansen", BOB))), Tags.none()));
+		payments.append(AppendCriteria.none(), Event.of(new ContactRecorded("c-1",
+				Shreddable.of("Alice Martin", ALICE.withCategory("marketing")), Shreddable.of("alice@example.org", ALICE.withCategory("marketing"))), Tags.none()));
+
+		List<DetachedValueAudit.CategoryTotals> inTheEvents = List.of(
+				new DetachedValueAudit.CategoryTotals("default", 2, 4),
+				new DetachedValueAudit.CategoryTotals("marketing", 1, 2));
+		assertEquals(inTheEvents, embedded(embedding), "each value once, those inside a list included");
+
+		store(embedding).erase(ALICE.type(), ALICE.id(), ErasureReason.of("art.17"));
+		assertEquals(inTheEvents, embedded(embedding), "an erasure makes them unreadable and cannot delete them");
+	}
+
+	@ForEachBackend(requires = Capability.REOPEN)
+	void theAuditCountsEachValueOfASwitchedStorageWhereItIs ( ) {
+		EventStorage storage = reopen(storage(), ShreddableValuePlacement.EMBEDDED);
+		stream(storage).append(AppendCriteria.none(), Event.of(transfer("t-1"), Tags.none()));
+		storage = reopen(storage, ShreddableValuePlacement.DETACHED);
+		stream(storage).append(AppendCriteria.none(), Event.of(transfer("t-2"), Tags.none()));
+
+		List<DetachedValueAudit.CategoryTotals> oneTransfer = List.of(new DetachedValueAudit.CategoryTotals("default", 2, 2));
+		assertEquals(oneTransfer, embedded(storage));
+		assertEquals(oneTransfer, storage.detachedValueAudit().orElseThrow().categories());
+	}
+
+	@ForEachBackend
 	void aClosedStorageRefusesToReport ( ) {
 		EventStorage detaching = otherStorage("closing", ShreddableValuePlacement.DETACHED);
 		DetachedValueAudit audit = detaching.detachedValueAudit().orElseThrow();
 		detaching.close();
 		assertThrows(EventStorageClosedException.class, audit::categories);
+		assertThrows(EventStorageClosedException.class, audit::embeddedCategories);
 	}
 
 	@ForEachBackend
@@ -503,6 +537,10 @@ public class DetachedPersonalDataTest extends AbstractEventStoreTest {
 	}
 
 	/** The key the subject's values are sealed under, as the key store reports it. */
+	private static List<DetachedValueAudit.CategoryTotals> embedded ( EventStorage storage ) {
+		return storage.detachedValueAudit().orElseThrow().embeddedCategories().orElseThrow();
+	}
+
 	private DetachedValueAudit.SealedUnder sealedUnder ( DataSubject subject ) {
 		ShreddingAudit.KeyRecord record = keys().audit().orElseThrow()
 				.keys(KeyAuditQuery.forSubject(subject.type(), subject.id()).withCategory(subject.category())).getFirst();
